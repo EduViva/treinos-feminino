@@ -138,6 +138,15 @@ export function weekStreak(sessions, activities = [], ref = new Date()) {
   return streak;
 }
 
+// Semanas seguidas com a meta de treinos cumprida. A semana atual só conta depois de cumprida (e não quebra a sequência).
+export function goalStreak(sessions, goal, ref = new Date()) {
+  let wk = startOfWeek(ref), streak = 0;
+  const met = () => weekSessions(sessions, wk).filter((s) => s.exercises.some(exerciseDone)).length >= goal;
+  if (!met()) wk = addDays(wk, -7);
+  while (met()) { streak++; wk = addDays(wk, -7); }
+  return streak;
+}
+
 // ----- Atividades -----
 export function paceFrom(durationMin, distanceKm) {
   if (!durationMin || !distanceKm) return null;

@@ -4,7 +4,7 @@ import * as store from '../store.js';
 import { app } from '../app.js';
 import { btn, icon, menuSheet, empty } from '../ui.js';
 import { exThumb } from '../visual.js';
-import { aggregate, weekSessions, weeklySeries, periodRange, sessionTotals, weekStreak, fmtPace } from '../stats.js';
+import { aggregate, weekSessions, weeklySeries, periodRange, sessionTotals, weekStreak, goalStreak, exerciseDone, fmtPace } from '../stats.js';
 import { pendingSuggestions } from '../progression.js';
 import { catById, MUSCULACAO } from '../data/seed.js';
 import { sparkline } from '../charts.js';
@@ -13,6 +13,16 @@ import { activitySheet } from './activities.js';
 import { sessionDetail } from './calendar.js';
 import { syncPill } from './common.js';
 import * as sync from '../sync/engine.js';
+
+// Meta semanal: "2 de 3 treinos". Toque → mudar a meta no Perfil.
+function goalCard(n) {
+  const goal = store.state.settings.weeklyGoal || 3, left = goal - n, streak = goalStreak(store.state.sessions, goal);
+  const bits = [left > 0 ? `${left === 1 ? 'Falta 1 treino' : `Faltam ${left} treinos`} para a meta.` : 'Meta da semana batida!', streak >= 2 ? `${streak} semanas seguidas na meta.` : null];
+  return h('button', { type: 'button', class: `goal ${left <= 0 ? 'met' : ''}`, 'aria-label': `${n} de ${goal} treinos na semana. Mudar a meta`, onClick: () => app.navigate('/perfil') },
+    h('div', { class: 'goal-n' }, h('b', null, `${n}`), h('span', null, ` de ${goal} treinos`), left <= 0 ? h('span', { class: 'ok', html: icon('check', 18) }) : null),
+    h('div', { class: 'goal-bar', 'aria-hidden': 'true' }, Array.from({ length: goal }, (_, i) => h('i', { class: i < n ? 'on' : '' }))),
+    h('p', { class: 'muted' }, bits.filter(Boolean).join(' ')));
+}
 
 export function homeView() {
   const st = store.state;
@@ -57,9 +67,10 @@ export function homeView() {
   const agg = aggregate(wk);
   const actsWeek = st.activities.filter((a) => a.startedAt >= startOfWeek(new Date()).getTime() && a.startedAt < addDays(startOfWeek(new Date()), 7).getTime());
   root.appendChild(h('div', { class: 'section' }, h('h2', null, 'Esta semana'),
+    goalCard(wk.filter((s) => s.exercises.some(exerciseDone)).length),
     h('div', { class: 'grid2' },
-      h('div', { class: 'stat big' }, h('b', null, `${agg.count}`), h('span', null, agg.count === 1 ? 'treino' : 'treinos')),
-      h('div', { class: 'stat big' }, h('b', null, fmtDur(agg.duration)), h('span', null, 'treinadas'))),
+      h('div', { class: 'stat' }, h('b', null, fmtDur(agg.duration)), h('span', null, 'treinadas')),
+      h('div', { class: 'stat' }, h('b', null, `${agg.sets}`), h('span', null, agg.sets === 1 ? 'série' : 'séries'))),
     h('div', { class: 'grid2', style: { marginTop: '10px' } },
       h('div', { class: 'stat' }, h('b', null, `${agg.exercises}`), h('span', null, 'exercícios')),
       h('div', { class: 'stat' }, h('b', null, `${fmtNum(agg.volume, 0)} kg`), h('span', null, 'de volume'))),

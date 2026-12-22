@@ -79,7 +79,7 @@ await wait(500);
 const prim = await ev(async (id) => (await import('/js/store.js')).getExercise(id).mediaPrimary, exId);
 ok(prim === media[0].id, 'foto definida como principal');
 await page.reload(); await page.waitForSelector('.visual');
-await wait(600);
+await page.locator('.media-view img').waitFor({ timeout: 8000 }).catch(() => {});
 ok(await page.locator('.media-view img').count() === 1, 'mídia própria aparece no destaque (aba “Minha mídia”)');
 ok(await page.getByRole('tab', { name: /Animação/ }).count() > 0, 'animação continua disponível na outra aba');
 await shot('20-midia');

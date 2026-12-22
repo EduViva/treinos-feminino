@@ -1,7 +1,8 @@
 // Helpers compartilhados entre telas.
+import { recordTimeline, setRecord, priorSets, recordText, recordLabel } from '../records.js';
 import { h, fmtNum, fmtDur, fmtDate, fmtTime, sum, isTimed, unitShort, unitLong } from '../util.js';
 import * as store from '../store.js';
-import { segmented } from '../ui.js';
+import { segmented, icon } from '../ui.js';
 import { app } from '../app.js';
 import { exerciseEntries } from '../stats.js';
 import { effortLabel } from '../data/seed.js';
@@ -67,6 +68,17 @@ export function sessionTimeLabel(s) {
 export function groupMuscles(ex) {
   const prim = ex.group ? [ex.group] : [];
   return { prim, sec: (ex.secondary || []).filter((x) => x !== ex.group) };
+}
+
+// ---- recordes (alongamento e mobilidade ficam de fora) ----
+const countsForRecord = (x) => !['alongamento', 'mobilidade'].includes(store.getExercise(x.exerciseId)?.kind);
+export const allRecords = () => recordTimeline(store.state.sessions, countsForRecord);
+export const recordsOf = (sessionId) => allRecords().filter((r) => r.sessionId === sessionId);
+// Recorde da série `i` do exercício em andamento, contra o histórico e as séries anteriores de hoje.
+export const liveRecord = (sx, i) => (countsForRecord(sx) ? setRecord([...priorSets(store.state.sessions, sx.exerciseId), ...sx.sets.slice(0, i)], sx.sets[i], sx.repUnit) : null);
+export function recordLine(r, { name } = {}) {
+  return h('div', { class: 'rec' }, h('span', { class: 'rec-ic', html: icon('trophy', 20) }),
+    h('div', { class: 'grow' }, h('b', null, name || `Recorde! ${recordLabel(r)}`), h('span', null, name ? `${recordLabel(r)}: ${recordText(r)}` : recordText(r))));
 }
 
 export const totalVolume = (sets) => sum(sets, (s) => (s.load || 0) * (s.reps || 0));

@@ -1,5 +1,6 @@
 // Biblioteca de exercícios, tela do exercício (animação + histórico + mídia) e edição.
 import { h, clear, fmtNum, fmtDur, fmtDate, fmtTime, norm, groupBy, isTimed, unitShort, unitLong, uid } from '../util.js';
+import { currentBest } from '../records.js';
 import * as store from '../store.js';
 import { app } from '../app.js';
 import {
@@ -151,6 +152,11 @@ export function historyBlock(ex) {
     }));
   };
   const metricChips = chips({ options: METRICS.filter(([k]) => !(isTimed(ex.repUnit) && (k === 'load' || k === 'volume'))), value: metric, cls: 'scroll', onChange: (v) => { metric = v; draw(); } });
+  const best = currentBest(store.state.sessions, ex.id, ex.repUnit);
+  if (best && !['alongamento', 'mobilidade'].includes(ex.kind)) {
+    root.appendChild(h('div', { class: 'card rec-card' }, h('div', { class: 'rec' }, h('span', { class: 'rec-ic', html: icon('trophy', 20) }),
+      h('div', { class: 'grow' }, h('b', null, `Seu recorde: ${setLineText(ex, best)}`), h('span', null, fmtDate(best.at, { year: true }))))));
+  }
   root.appendChild(h('div', { class: 'card' }, metricChips, chartHost));
   draw();
 

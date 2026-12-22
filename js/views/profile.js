@@ -94,13 +94,14 @@ export function profileView() {
     return h('label', { class: 'switch' }, h('span', null, label, hint ? h('small', null, hint) : null), inp);
   };
   const restStep = stepper({ value: st.settings.defaultRest, min: 15, max: 600, step: 15, decimals: 0, unit: 's', onChange: (v) => store.saveSettings({ defaultRest: v }) });
+  const goalStep = stepper({ value: st.settings.weeklyGoal || 3, min: 1, max: 7, step: 1, decimals: 0, label: 'Meta de treinos por semana', onChange: (v) => store.saveSettings({ weeklyGoal: v }) });
   const themeChips = chips({ options: [['auto', 'Automático'], ['light', 'Claro'], ['dark', 'Escuro']], value: st.settings.theme, onChange: (v) => store.saveSettings({ theme: v }) });
   root.appendChild(h('div', { class: 'section' }, h('h2', null, 'Preferências'), h('div', { class: 'card' },
     sw('sound', 'Som ao fim do descanso', 'Pode exigir um toque na tela antes (regra do navegador)'),
     sw('vibration', 'Vibração', 'Quando o aparelho permitir'),
     sw('wakeLock', 'Manter a tela ligada no treino'),
     sw('autoStartSet', 'Iniciar a série automaticamente', 'Pula o botão “Iniciar série” depois do descanso'),
-    h('div', { style: { marginTop: '12px' } }, field('Descanso padrão (novos exercícios)', restStep)),
+    h('div', { style: { marginTop: '12px' } }, field('Meta de treinos por semana', goalStep), field('Descanso padrão (novos exercícios)', restStep)),
     field('Tema', themeChips))));
 
   // instalar

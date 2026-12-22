@@ -7,7 +7,7 @@ import { icon, openSheet, confirmDialog, menuSheet, toast, stepper, scale, textA
 import { exerciseVisual, exThumb, destroyTree } from '../visual.js';
 import { EFFORT, RIR, FEEL } from '../data/seed.js';
 import { sessionTotals } from '../stats.js';
-import { loadText, repUnitText, restText, lastTime, lastTimeNode, fmtSet } from './common.js';
+import { loadText, repUnitText, restText, lastTime, lastTimeNode, fmtSet, liveRecord, recordLine, recordsOf } from './common.js';
 import { suggestionCard, evaluateFor, recordOutcomes } from './suggestion.js';
 import { pendingSuggestions, entryLoad } from '../progression.js';
 import { alternatives } from '../alternatives.js';
@@ -440,6 +440,8 @@ function vRest() {
   } else {
     body.push(h('div', null, h('div', { class: 's-title' }, 'Última série registrada'), h('div', { class: 's-sub' }, 'Confira o resultado e finalize o treino.')));
   }
+  const rec = liveRecord(sx, r.setIdx);
+  if (rec) body.push(recordLine(rec));
   body.push(resultCard(sx, ex, set, isFinish));
 
   // próxima etapa
@@ -608,6 +610,7 @@ function vSummary() {
   const done = rec.exercises.filter((e) => e.sets?.length);
   const doneExIds = done.map((e) => e.exerciseId);
   const sugs = pendingSuggestions(store.state, doneExIds);
+  const records = recordsOf(rec.id);
   const body = [
     h('div', { style: { textAlign: 'center', padding: 'calc(18px + var(--safe-t)) 0 0' } },
       h('div', { class: 'tick', style: { width: '56px', height: '56px', margin: '0 auto 10px', background: 'var(--s-go)', color: '#04210F', borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center' }, html: icon('check', 30) }),
@@ -615,6 +618,7 @@ function vSummary() {
     h('div', { class: 's-sum' },
       sumCell(fmtDur(rec.durationSec), 'Duração'), sumCell(t.exercises, 'Exercícios'), sumCell(t.sets, 'Séries'), sumCell(fmtNum(t.reps, 0), 'Repetições'),
       sumCell(`${fmtNum(t.volume, 0)} kg`, 'Volume'), sumCell(fmtDur(t.rest), 'Descanso total')),
+    records.length ? h('div', { class: 's-edit recs' }, h('h4', null, records.length === 1 ? 'Recorde de hoje' : `${records.length} recordes hoje`), records.map((r) => recordLine(r, { name: r.name }))) : null,
     h('div', { class: 's-edit' }, h('h4', null, 'Como você se sentiu?'), feelScale, h('div', { style: { marginTop: '12px' } }, note)),
     sugs.length ? h('div', null, h('div', { class: 's-sub', style: { margin: '4px 0 8px' } }, 'Insights de progressão'), sugs.slice(0, 3).map((r) => h('div', { style: { marginBottom: '10px' } }, h('div', { class: 's-sub', style: { margin: '0 0 6px', color: '#fff' } }, store.getExercise(r.exerciseId)?.name || ''), suggestionCard(r, { workoutId: rec.workoutId, onDecided: () => render() })))) : null,
   ];

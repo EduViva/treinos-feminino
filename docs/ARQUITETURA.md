@@ -190,6 +190,12 @@ OVERVIEW ⇄ INTRO → READY → RUNNING → REST ─┬→ READY (próxima sér
 * **Aquecimento**: `exercise.warmups[]`, fora de `sets[]` — por isso não entra em volume, histórico nem progressão.
 * Na sessão realizada, `biset`, `swappedFrom` e `warmups` ficam em `session_exercises.exercise_snapshot` (jsonb).
 
+### 4.2 Recordes e meta semanal
+
+* **Recordes** (`records.js`, puro, calculado na hora a partir do histórico, nada gravado): maior carga, mais repetições com a mesma carga
+  ou maior tempo. A primeira vez num exercício não é recorde; aquecimento, alongamento e mobilidade ficam de fora. No resumo, um por exercício.
+* **Meta semanal**: `settings.weeklyGoal` (padrão 3), segunda a domingo. `goalStreak` conta semanas seguidas na meta; a atual não quebra a sequência.
+
 ## 5. Progressão (`progression.js`)
 
 Conservadora e explicável. Só sugere quando **todos** os critérios abaixo passam, sempre com dados reais:
@@ -259,7 +265,7 @@ Os dados já ficam na conta. O backup em arquivo continua disponível como **có
 |---|---|---|
 | Unitários | `npm test` | progressão, estatísticas, importador, catálogo (dados válidos), seed em dia, busca, mappers, importação de dados antigos |
 | Segurança no banco | `npm run db:test` | RLS/RBAC/Storage: aluna A × B, instrutor vinculado × não vinculado, escopos, admin, catálogo somente leitura, `erase_my_data` |
-| E2E | `npm run e2e` | `run`/`run2` (fluxos originais do app, adaptados), `training` (bi-set, troca, aquecimento), `password` (recuperar e trocar senha), `edit` (Salvar/Descartar em todas as telas, aviso ao sair, rascunho do treino), `cloud` (login, sincronização, offline, dois aparelhos, **segunda usuária só vê o que é dela**), `legacy` (migração de dados antigos) |
+| E2E | `npm run e2e` | `run`/`run2` (fluxos originais do app, adaptados), `training` (bi-set, troca, aquecimento), `password` (recuperar e trocar senha), `records` (recordes e meta), `edit` (Salvar/Descartar em todas as telas, aviso ao sair, rascunho do treino), `cloud` (login, sincronização, offline, dois aparelhos, **segunda usuária só vê o que é dela**), `legacy` (migração de dados antigos) |
 
 Os E2E usam um **Supabase simulado em processo** (`tests/e2e/fake-supabase.mjs`: Auth, REST com filtros do PostgREST, Storage,
 emulação de RLS e FKs) interceptando a rede do navegador — rápido, determinístico e sem tocar no banco real.

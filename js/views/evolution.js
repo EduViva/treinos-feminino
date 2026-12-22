@@ -1,5 +1,6 @@
 // Evolução: cargas, repetições, volume, frequência, duração, descanso, peso, músculos, atividades, progressões.
 import { h, clear, fmtNum, fmtDur, fmtDate, dateKey, parseKey, parseNum, startOfDay, sum, avg, DIAS_SEMANA, isTimed, unitShort, unitLong } from '../util.js';
+import { allRecords, recordLine } from './common.js';
 import * as store from '../store.js';
 import { app } from '../app.js';
 import { btn, icon, chips, field, numInput, readNum, openSheet, toast, empty, selectInput, pageHead } from '../ui.js';
@@ -39,6 +40,13 @@ export function evolutionView() {
         stat(fmtDur(a.duration), 'tempo treinado'), stat(a.count ? fmtDur(a.duration / a.count) : '—', 'duração média'),
         stat(`${fmtNum(a.volume, 0)} kg`, 'volume total'), stat(fmtDur(a.rest), 'descanso total')),
       acts.length ? h('p', { class: 'muted', style: { margin: '8px 4px 0', fontSize: '13.5px' } }, `Fora da musculação: ${acts.length} atividade(s) · ${fmtDur(sum(acts, (x) => x.durationMin) * 60)}.`) : null));
+
+    // recordes do período
+    const recs = allRecords().filter((r) => inRange(r.at, range)).reverse();
+    if (recs.length) {
+      host.appendChild(h('div', { class: 'section' }, h('h2', null, `Recordes (${recs.length})`),
+        h('div', { class: 'card rec-list' }, recs.slice(0, 5).map((r) => h('a', { href: `#/exercicio/${r.exerciseId}` }, recordLine(r, { name: r.name }), h('span', { class: 'muted' }, fmtDate(r.at)))))));
+    }
 
     // frequência e volume
     const wkCount = weeklySeries(sess, eff, () => 1).map((w) => ({ t: w.start.getTime(), v: w.value }));

@@ -14,7 +14,7 @@ export const SCHEMA_VERSION = 2;
 
 export const DEFAULT_SETTINGS = {
   sound: true, vibration: true, wakeLock: true,
-  defaultRest: 90, autoStartSet: false, theme: 'auto',
+  defaultRest: 90, autoStartSet: false, theme: 'auto', weeklyGoal: 3,
 };
 
 export const state = {
