@@ -96,6 +96,7 @@ export function createFake({ autoconfirm = true } = {}) {
       codes.delete(u.email);
       return json(200, sessionFor(u));
     }
+    if (path === '/auth/v1/recover' && state.mailFail) return json(state.mailFail, { code: state.mailFail, msg: state.mailFail === 500 ? 'Error sending recovery email' : 'timeout' });
     if (path === '/auth/v1/recover') { const u = byEmail(body.email); if (u) codes.set(u.email, '654321'); return json(200, {}); }
     if (path === '/auth/v1/resend') { const u = byEmail(body.email); if (u) codes.set(u.email, '123456'); return json(200, {}); }
     if (path === '/auth/v1/logout') return { status: 204, headers: {}, body: '' };

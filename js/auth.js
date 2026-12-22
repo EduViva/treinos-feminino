@@ -98,7 +98,12 @@ export const onAuthChange = (fn) => supabase.auth.onAuthStateChange(fn).data.sub
 export function friendlyAuthError(e) {
   const m = String(e?.message || e || '');
   const code = e?.code || e?.error_code || '';
-  if (/failed to fetch|network|load failed|fetch failed/i.test(m) || e?.name === 'AuthRetryableFetchError') return 'Sem conexão com a internet. Tente de novo quando estiver online.';
+  // o servidor respondeu, mas falhou: não é a internet da pessoa
+  if (/error sending .*(email|mail)/i.test(m)) return 'O servidor não conseguiu enviar o e-mail. Confira a configuração de envio (SMTP) no Supabase.';
+  if (e?.status >= 500) return 'O servidor demorou ou falhou ao responder. Sua internet está funcionando; tente de novo em alguns minutos.';
+  if (/failed to fetch|network|load failed|fetch failed/i.test(m) || e?.name === 'AuthRetryableFetchError') {
+    return globalThis.navigator?.onLine === false ? 'Sem conexão com a internet. Tente de novo quando estiver online.' : 'Não consegui falar com o servidor. Confira sua internet; se ela estiver normal, o servidor pode estar fora do ar.';
+  }
   if (/invalid login credentials/i.test(m)) return 'E-mail ou senha incorretos.';
   if (/email not confirmed/i.test(m) || code === 'email_not_confirmed') return 'Confirme seu e-mail antes de entrar (veja a caixa de entrada e o spam).';
   if (/already registered|already been registered/i.test(m) || code === 'user_already_exists') return 'Este e-mail já tem uma conta. Toque em “Entrar”.';

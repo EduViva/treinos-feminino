@@ -65,6 +65,15 @@ try {
   await r.locator('.sheet').getByRole('button', { name: 'Salvar', exact: true }).click(); await r.getByText('Senha trocada').waitFor();
   R.ok(pass() === 'senha-perfil-4', 'Perfil → Trocar senha funciona sem e-mail');
 
+  R.step('Mensagens quando o envio falha');
+  const m = await env.device({ name: 'M' }), t = m.page;
+  await m.goto(); await t.waitForSelector('.auth'); await btn(t, 'Esqueci minha senha').click(); await t.getByLabel('E-mail').fill('lia@teste.com');
+  for (const [status, re] of [[504, /servidor demorou ou falhou/], [500, /não conseguiu enviar o e-mail/]]) {
+    env.fake.state.mailFail = status; await btn(t, 'Enviar e-mail').click();
+    R.ok(await t.getByText(re).waitFor({ timeout: 5000 }).then(() => true, () => false), `erro ${status}: não culpa a internet`);
+  }
+  env.fake.state.mailFail = 0;
+
   R.step('D. Google');
   const d = await env.device({ name: 'D' }), g = d.page, G = 'Continuar com o Google';
   await d.goto(); await g.waitForSelector('.auth'); await g.waitForTimeout(500);
