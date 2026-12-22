@@ -15,8 +15,11 @@ const getMark = () => { try { return localStorage.getItem(RECOVERY_KEY) || ''; }
 const setMark = (v) => { try { if (v) localStorage.setItem(RECOVERY_KEY, v); else localStorage.removeItem(RECOVERY_KEY); } catch { /* sem armazenamento */ } };
 // Lido antes de createClient, que consome e limpa a URL.
 const back = new URLSearchParams(location.search), backHash = new URLSearchParams(location.hash.replace(/^#/, ''));
-export const cameFromLink = back.has('code') || back.has('error_code') || backHash.has('error_code');
-if (back.has('code') && Date.now() - Number(getMark().split(':')[1] || 0) < 86400000) setMark('open');
+export const cameFromLink = back.has('code') || back.has('error_code') || backHash.has('error_code') || back.has('error');
+// A volta do login do Google usa o mesmo ?code=, mas não é link de e-mail.
+const OAUTH_KEY = 'treinos-oauth';
+export const cameFromGoogle = (() => { try { const v = sessionStorage.getItem(OAUTH_KEY); sessionStorage.removeItem(OAUTH_KEY); return cameFromLink && !!v; } catch { return false; } })();
+if (back.has('code') && !cameFromGoogle && Date.now() - Number(getMark().split(':')[1] || 0) < 86400000) setMark('open');
 export const recoveryPending = () => getMark() === 'open';
 export const clearRecovery = () => setMark('');
 let resettingByCode = false;
@@ -48,6 +51,19 @@ export async function signIn({ email, password }) {
   const { data, error } = await supabase.auth.signInWithPassword({ email, password });
   if (error) throw error;
   return data.session;
+}
+// O botão do Google só aparece se o provedor estiver ligado no Supabase (Authentication → Sign In / Providers).
+let google = null;
+export function googleEnabled() {
+  google ||= fetch(`${SUPABASE_URL}/auth/v1/settings`, { headers: { apikey: SUPABASE_KEY } })
+    .then((r) => (r.ok ? r.json() : null)).then((s) => !!s?.external?.google).catch(() => { google = null; return false; });
+  return google;
+}
+export async function signInWithGoogle() {
+  clearRecovery();
+  try { sessionStorage.setItem(OAUTH_KEY, '1'); } catch { /* sem armazenamento */ }
+  const { error } = await supabase.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: redirectUrl(), queryParams: { prompt: 'select_account' } } });
+  if (error) throw error;
 }
 export async function signOut() { clearRecovery(); await supabase.auth.signOut({ scope: 'local' }).catch(() => {}); }
 export async function resendConfirmation(email) {

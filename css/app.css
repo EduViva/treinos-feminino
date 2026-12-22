@@ -765,3 +765,9 @@ input[type=email]:focus, input[type=password]:focus { border-color: var(--primar
 .biset-link { display: flex; align-items: center; gap: 8px; margin: 6px 0 6px 28px; padding: 4px 12px; border-left: 3px solid var(--accent); color: var(--accent-ink); font-size: 13.5px; font-weight: 700; }
 .biset-link span { display: inline-flex; }
 .biset-link .link { min-height: 40px; }
+
+/* ---------- Login com o Google ---------- */
+.google-login .btn .ico { display: inline-flex; }
+.google-login .or { display: flex; align-items: center; gap: 12px; margin: 16px 0; color: var(--muted); font-size: 13.5px; }
+.google-login .or::before, .google-login .or::after { content: ''; flex: 1; height: 1px; background: var(--line); }
+.auth .card .google-login { margin-top: 16px; }

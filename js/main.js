@@ -318,6 +318,7 @@ async function boot() {
     if (auth.recoveryPending() && session) { showAuth({ mode: 'newpass' }); return; }
     if (!session) {
       auth.clearRecovery();
+      if (auth.cameFromGoogle) { showAuth({ error: 'O login com o Google não foi concluído. Tente de novo ou entre com e-mail e senha.' }); return; }
       showAuth({ error: 'Esse link não funcionou: ele pode ter expirado, já ter sido usado ou ter sido aberto em outro navegador. Se você acabou de confirmar o cadastro, é só entrar. Para trocar a senha, peça um novo e-mail e abra o link neste mesmo navegador.' });
       return;
     }

@@ -83,6 +83,12 @@ export function createFake({ autoconfirm = true } = {}) {
       const u = users.get(String(body.auth_code).replace('link-', ''));
       return u ? json(200, sessionFor(u)) : json(404, { code: 404, error_code: 'flow_state_not_found', msg: 'invalid flow state, no valid flow state found' });
     }
+    if (path === '/auth/v1/settings') return json(200, { external: { email: true, google: !!state.google } });
+    if (path === '/auth/v1/authorize') { // Google: aceita na hora e volta para o app (state.google = e-mail escolhido, ou 'cancelar')
+      const to = new URL(query.get('redirect_to')), u = byEmail(state.google);
+      if (u) to.searchParams.set('code', `link-${u.id}`); else to.searchParams.set('error', 'access_denied');
+      return { status: 200, headers: { 'content-type': 'text/html' }, body: `<script>location.replace(${JSON.stringify(to.href)})</script>` };
+    }
     if (path === '/auth/v1/verify') {
       const u = byEmail(body.email);
       if (!u || codes.get(u.email) !== String(body.token)) return json(403, { code: 403, error_code: 'otp_expired', msg: 'Token has expired or is invalid' });

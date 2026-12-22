@@ -155,6 +155,10 @@ E-mail + senha (mínimo 8). Confirmação e recuperação por **código de 6 dí
 faz o app pedir a nova senha antes de entrar, mesmo com sessão ou treino abertos. O link só vale no navegador que fez o pedido (PKCE).
 Para o e-mail trazer também o código, inclua `{{ .Token }}` no modelo *Reset password*. Logada, a pessoa troca a senha no Perfil.
 
+**Google:** o botão aparece quando o provedor está ligado em *Authentication → Sign In / Providers* (o app consulta `/auth/v1/settings`).
+O Supabase liga o Google à conta existente com o mesmo e-mail confirmado. No Google Cloud, a URI de redirecionamento é
+`https://<ref>.supabase.co/auth/v1/callback`; o endereço do app precisa estar em *Redirect URLs*.
+
 ### Dados da versão antiga (sem conta)
 No primeiro login, se existir o banco local antigo (`treinos-feminino`), o app **oferece importar** para a conta:
 treinos, sessões, atividades, bem-estar, pesos, exercícios próprios e mídias; ids antigos de exercícios padrão

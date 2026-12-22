@@ -64,6 +64,20 @@ try {
   await r.waitForTimeout(250); await r.screenshot({ path: `${OUT}/4-perfil.png` });
   await r.locator('.sheet').getByRole('button', { name: 'Salvar', exact: true }).click(); await r.getByText('Senha trocada').waitFor();
   R.ok(pass() === 'senha-perfil-4', 'Perfil → Trocar senha funciona sem e-mail');
+
+  R.step('D. Google');
+  const d = await env.device({ name: 'D' }), g = d.page, G = 'Continuar com o Google';
+  await d.goto(); await g.waitForSelector('.auth'); await g.waitForTimeout(500);
+  R.ok(await btn(g, G).count() === 0, 'com o Google desligado no Supabase, o botão não aparece');
+  env.fake.state.google = 'cancelar'; await g.reload();
+  await g.evaluate(() => localStorage.setItem('treinos-recovery', `asked:${Date.now()}`));
+  await btn(g, G).waitFor(); await g.waitForTimeout(200); await g.screenshot({ path: `${OUT}/5-google.png` });
+  await btn(g, G).click(); await g.getByText('não foi concluído').waitFor();
+  R.ok(true, 'desistir no Google volta para o login com aviso');
+  env.fake.state.google = 'lia@teste.com'; await btn(g, G).click();
+  await g.waitForFunction(() => document.querySelector('#tabbar a'), null, { timeout: 12000 });
+  R.ok(!/Escolha uma nova senha/.test(await text(g)), 'entra direto, sem pedir senha nova, mesmo com recuperação pedida antes');
+  R.ok(await g.evaluate(async () => (await import('/js/store.js')).state.userId) === user.id, 'é a mesma conta do e-mail e senha');
 } catch (e) { R.ok(false, `exceção: ${e.message}`); }
 const good = R.done(env.errors);
 await env.close();
