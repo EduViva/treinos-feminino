@@ -7,9 +7,13 @@ import { icon, openSheet, confirmDialog, menuSheet, toast, stepper, scale, textA
 import { exerciseVisual, exThumb, destroyTree } from '../visual.js';
 import { EFFORT, RIR, FEEL } from '../data/seed.js';
 import { sessionTotals } from '../stats.js';
-import { loadText, repUnitText, restText, lastTimeNode, fmtSet } from './common.js';
+import { loadText, repUnitText, restText, lastTime, lastTimeNode, fmtSet } from './common.js';
 import { suggestionCard, evaluateFor, recordOutcomes } from './suggestion.js';
-import { pendingSuggestions } from '../progression.js';
+import { pendingSuggestions, entryLoad } from '../progression.js';
+import { alternatives } from '../alternatives.js';
+import { groupBounds, inGroup } from '../biset.js';
+import { pickExercises } from './workouts.js';
+import { exerciseMeta } from './finder.js';
 
 let S = null;          // Session ativa
 let ui = null;         // estado da UI (refs dinâmicas, timers)
@@ -226,6 +230,85 @@ function suggestionBlock(sx, res) {
     onDecided: async (rec) => { if (rec.decision !== 'ignored') await S.adjustTarget({ load: rec.newLoad }, 'suggestion'); sx.suggestionHandled = true; S._save(); render(); },
   });
 }
+// "Bi-set com X" (ou tri-set) para o exercício de índice i; null se ele não faz parte de um.
+function bisetNode(i) {
+  const xs = S.d.exercises;
+  if (!inGroup(xs, i)) return null;
+  const [a, b] = groupBounds(xs, i);
+  const others = xs.slice(a, b + 1).filter((_, k) => a + k !== i).map((x) => x.name);
+  return h('div', { class: 's-biset' }, h('span', { html: icon('link', 16) }), h('span', null, `${b - a > 1 ? 'Sequência' : 'Bi-set'} com ${others.join(' e ')}`));
+}
+
+// ------------------------------------------------------------------ Aquecimento (à parte: não conta em volume nem na progressão)
+const canWarmup = (sx, ex) => !isTimed(sx.repUnit) && (ex.kind || 'forca') === 'forca';
+function warmupBlock(sx, ex) {
+  if (!canWarmup(sx, ex)) return null;
+  const list = sx.warmups || [];
+  if (!list.length && sx.sets.length) return null;
+  return h('div', { class: 's-warm' },
+    list.length ? h('span', { class: 'lb' }, 'Aquecimento') : null,
+    list.map((x, i) => h('button', { type: 'button', class: 'pill', 'aria-label': `Remover aquecimento ${fmtSet(ex, x)}`, onClick: async () => {
+      if (!(await confirmDialog({ title: 'Remover este aquecimento?', message: fmtSet(ex, x), confirmText: 'Remover', className: 'dark' }))) return;
+      S.removeWarmup(i); render();
+    } }, fmtSet(ex, x))),
+    sx.sets.length ? null : h('button', { type: 'button', class: 'pill add', onClick: () => warmupSheet(sx, ex) }, h('span', { html: icon('plus', 16) }), list.length ? 'Outra' : 'Série de aquecimento'));
+}
+function warmupSheet(sx, ex) {
+  const prev = sx.warmups?.[sx.warmups.length - 1];
+  const step = ex.defaults?.loadStep && ex.defaults.loadStep <= 2.5 ? ex.defaults.loadStep : 1;
+  const sLoad = stepper({ value: prev ? prev.load : Math.round(sx.target.load / 2 / step) * step, min: 0, max: 999, step, unit: 'kg', big: true, label: 'Carga do aquecimento' });
+  const sReps = stepper({ value: prev ? prev.reps : sx.target.reps, min: 1, max: 300, decimals: 0, big: true, label: 'Repetições do aquecimento' });
+  const s = openSheet({
+    title: 'Série de aquecimento', className: 'compact dark',
+    body: [h('p', { class: 'muted', style: { marginBottom: '12px' } }, 'Fica registrada à parte: não entra no volume, no histórico de cargas nem nas sugestões de progressão.'),
+      h('div', { class: 'field' }, h('span', { class: 'field-label' }, 'Carga'), sLoad), h('div', { class: 'field' }, h('span', { class: 'field-label' }, 'Repetições'), sReps)],
+    footer: [btn2('Cancelar', 'secondary', () => s.close()), btn2('Registrar', 'primary', () => { S.addWarmup({ load: sLoad.get(), reps: sReps.get() }); s.close(); render(); })],
+  });
+}
+
+// ------------------------------------------------------------------ Trocar exercício (aparelho ocupado…)
+function swapSheet() {
+  const sx = S.cur, ex = exFor(sx);
+  const inSession = S.d.exercises.map((x) => x.exerciseId);
+  const doneIds = new Set(store.state.sessions.flatMap((r) => r.exercises.filter((x) => x.sets?.length).map((x) => x.exerciseId)));
+  const alts = alternatives(ex, store.listExercises(), { exclude: inSession, doneIds });
+  const row = (e) => h('button', { type: 'button', class: 'li', onClick: () => { s.close(); confirmSwap(sx, e); } },
+    exThumb(e), h('div', { class: 'grow' }, h('div', { class: 't' }, e.name), exerciseMeta(e)));
+  const s = openSheet({
+    title: 'Trocar exercício', className: 'tall dark swap',
+    body: [
+      h('p', { class: 'muted', style: { marginBottom: '12px' } }, `No lugar de ${sx.name}.`, alts.length ? ` Opções de ${String(ex.group || '').toLowerCase()}:` : ''),
+      alts.length ? h('div', { class: 'list' }, alts.map(row)) : null,
+    ],
+    footer: [btn2('Buscar outro', 'secondary', async () => {
+      s.close();
+      const [id] = await pickExercises({ multi: false, title: 'Trocar por…', exclude: inSession, create: false });
+      const e = id && store.getExercise(id);
+      if (e) confirmSwap(sx, e);
+    })],
+  });
+}
+function confirmSwap(sx, next) {
+  const last = lastTime(next.id), load = last ? entryLoad(last) : next.defaults?.load || 0;
+  const go = async (scope) => {
+    s.close();
+    await S.swapExercise(next, scope, { load });
+    toast(scope === 'default' ? 'Troca salva no treino.' : 'Troca feita somente para hoje.');
+    render();
+  };
+  const s = openSheet({
+    title: `Trocar por ${next.name}?`, className: 'compact dark',
+    body: [
+      h('div', { style: { display: 'flex', gap: '12px', alignItems: 'center' } }, exThumb(next),
+        h('p', { class: 'muted' }, load ? `Carga da última vez: ${fmtNum(load, 1)} kg.` : next.bodyweight ? 'Peso corporal.' : 'Sem carga registrada ainda: defina antes de começar.')),
+      sx.sets.length ? h('p', { class: 'muted', style: { marginTop: '10px' } }, `${sx.sets.length === 1 ? 'A série já feita continua registrada' : `As ${sx.sets.length} séries já feitas continuam registradas`} em ${sx.name}.`) : null,
+    ],
+    footer: h('div', { style: { display: 'grid', gap: '10px', width: '100%' } },
+      btn2('Usar somente hoje', 'primary', () => go('today')),
+      S.canSetDefault ? btn2('Tornar novo padrão', 'secondary', () => go('default')) : null,
+      btn2('Cancelar', 'ghost', () => s.close())),
+  });
+}
 const howTo = (ex) => (ex.instructions?.length ? details('Como fazer', h('ol', { class: 'steps' }, ex.instructions.map((s2) => h('li', null, s2)))) : null);
 
 // ------------------------------------------------------------------ INTRO
@@ -238,6 +321,7 @@ function vIntro() {
     h('div', null, h('div', { class: 's-title' }, sx.name),
       h('div', { class: 's-sub' }, `${sx.target.sets} séries × ${repUnitText(ex, sx.target.reps)}${isTimed(sx.repUnit) ? '' : ' repetições'}`,
         showSug ? h('span', { class: 'badge', style: { marginLeft: '8px' } }, 'sugestão de progressão') : null)),
+    bisetNode(S.d.cursor.ei),
     visual(sx, { big: true, phaseText: true }),
     setCells(sx),
     showSug ? suggestionBlock(sx, sugRes) : null,
@@ -250,7 +334,7 @@ function vIntro() {
     ? [bigBtn(sx.status === 'skipped' ? 'Fazer este exercício' : 'Série extra', 'primary', () => { S.reopen(); if (settings().autoStartSet) S.startSet(); render(); }, 'plus'),
       bigBtn('Voltar à lista', 'sec', () => { S.openOverview(); render(); })]
     : [bigBtn('Iniciar exercício', 'primary', () => { S.startExercise(); if (settings().autoStartSet) S.startSet(); render(); }, 'play'),
-      h('div', { class: 'btnrow' }, bigBtn('Ajustar', 'sec', adjustSheet), bigBtn('Pular', 'sec', skipEx))];
+      h('div', { class: 'btnrow' }, bigBtn('Ajustar', 'sec', adjustSheet), bigBtn('Trocar', 'sec', swapSheet), bigBtn('Pular', 'sec', skipEx))];
   return { body, bottom };
 }
 async function skipEx() {
@@ -268,9 +352,11 @@ function vReady() {
   const intro = !prev && sx.introSkipped;
   const sugRes = intro ? pendingSuggestion(sx) : null;
   const body = [
-    h('div', null, h('div', { class: 's-title' }, sx.name), h('div', { class: 's-sub' }, `Série ${n} de ${sx.target.sets}`)),
+    h('div', null, h('div', { class: 's-title' }, sx.name), h('div', { class: 's-sub' }, `Série ${n} de ${sx.target.sets}`, sx.swappedFrom ? ` · no lugar de ${sx.swappedFrom}` : '')),
+    bisetNode(S.d.cursor.ei),
     visual(sx),
     setCells(sx),
+    warmupBlock(sx, ex),
     sugRes ? suggestionBlock(sx, sugRes) : null,
     sugg ? h('button', { type: 'button', class: 'bigbtn sec', style: { minHeight: '46px', fontSize: '15px' }, onClick: async () => { await S.adjustTarget({ load: sugg.load }, 'today'); render(); } }, `Usar ${fmtNum(sugg.load, 1)} kg como na série anterior`) : null,
     intro && sx.notes ? h('div', { class: 's-last' }, h('b', null, 'Observação: '), sx.notes) : null,
@@ -279,7 +365,7 @@ function vReady() {
   ];
   const bottom = [
     bigBtn('Iniciar série', 'primary', () => { S.startSet(); render(); }, 'play'),
-    h('div', { class: 'btnrow' }, bigBtn('Ajustar', 'sec', adjustSheet), bigBtn(sx.sets.length ? 'Encerrar exercício' : 'Pular', 'sec', endEx)),
+    h('div', { class: 'btnrow' }, bigBtn('Ajustar', 'sec', adjustSheet), bigBtn('Trocar', 'sec', swapSheet), bigBtn(sx.sets.length ? 'Encerrar' : 'Pular', 'sec', endEx)),
   ];
   return { body, bottom };
 }
@@ -303,6 +389,7 @@ function vRunning() {
   if (timer) ui.live.timer = timer;
   const body = [
     h('div', null, h('div', { class: 's-title' }, sx.name), h('div', { class: 's-sub' }, `Série ${n} de ${sx.target.sets} · em andamento`)),
+    bisetNode(S.d.cursor.ei),
     visual(sx, { big: !timed }),
     timed ? h('div', { class: 'timer-wrap' }, h('div', { class: 'timer-label', style: { color: 'var(--s-go)' } }, 'TEMPO RESTANTE'), timer) : null,
     h('div', { class: 's-set' },
@@ -310,7 +397,7 @@ function vRunning() {
       h('div', { class: 'cell' }, h('b', null, repUnitText(ex, sx.target.reps)), h('span', null, timed ? unitLong(sx.repUnit) : 'repetições')),
       h('div', { class: 'cell' }, h('b', null, `${n}/${sx.target.sets}`), h('span', null, 'série'))),
   ];
-  const rests = !timed && !S.finishesWorkout;
+  const rests = !timed && !S.finishesWorkout && !S.flowsToPartner; // no bi-set o descanso só vem no fim da volta
   const bottom = [
     bigBtn(rests ? 'Descansar' : 'Terminei', 'go', () => {
       // exercício cronometrado: registra o tempo REAL feito (não o planejado)
@@ -331,11 +418,14 @@ function vRest() {
   const isFinish = r.next === 'finish';
   const body = [];
 
-  if (!isFinish && ui.expandResult) {
-    const timer = h('div', { class: 'timer-big num', style: { fontSize: '44px' }, 'aria-live': 'off' }, fmtClock(r.plannedSec));
+  if (r.instant) {
+    body.push(h('div', null, h('div', { class: 's-title' }, 'Sem descanso'), h('div', { class: 's-sub' }, 'Siga direto para o próximo do bi-set.')));
+    body.push(nextNode(S.d.exercises[r.nextEi]));
+  } else if (!isFinish && ui.expandResult) {
+    const timer = h('div', { class: 'timer-big num', style: { fontSize: 'min(44px, 11.2vw)' }, 'aria-live': 'off' }, fmtClock(r.plannedSec));
     const label = h('div', { class: 'timer-label' }, 'DESCANSO');
     ui.live.timer = timer; ui.live.label = label;
-    body.push(h('div', { class: 'timer-sticky' }, label, timer, h('div', { class: 'btnrow', style: { flex: 'none', width: '168px' } }, bigBtn('+15s', 'sec', () => { S.addRest(15); render(); }), bigBtn('Editar', 'sec', editRest))));
+    body.push(h('div', { class: 'timer-sticky' }, h('div', { class: 'grow' }, label, timer), h('div', { class: 'btnrow', style: { flex: 'none', width: '176px' } }, bigBtn('+15s', 'sec', () => { S.addRest(15); render(); }), bigBtn('Editar', 'sec', editRest))));
   } else if (!isFinish) {
     const R = 100, circ = 2 * Math.PI * R;
     const timer = h('div', { class: 'timer-big num', 'aria-live': 'off' }, fmtClock(r.plannedSec));
@@ -355,6 +445,8 @@ function vRest() {
   // próxima etapa
   if (r.next === 'set') {
     body.push(h('div', { class: 's-last' }, h('b', null, 'Próxima: '), `Série ${sx.sets.length + 1} de ${sx.target.sets} · ${fmtSet(ex, { load: sx.target.load, reps: sx.target.reps })}`));
+  } else if (r.next === 'partner' && !r.instant) {
+    body.push(nextNode(S.d.exercises[r.nextEi]));
   } else if (r.next === 'exercise') {
     const i = S.nextPendingIndex(r.ei);
     const nx = i >= 0 ? S.d.exercises[i] : null;
@@ -365,12 +457,19 @@ function vRest() {
     const rem = r.endsAt ? S.restRemainingSec() : 0;
     const autoStart = settings().autoStartSet;
     if (r.next === 'finish') return [bigBtn('Finalizar treino', 'go', () => doFinish(), 'check')];
+    if (r.instant) return [bigBtn(S.d.exercises[r.nextEi].sets.length || autoStart ? 'Iniciar série' : 'Ir para o próximo', 'primary', () => { applyPending(); S.proceedFromRest({ autoStart }); render(); }, 'play')];
     const lab = r.next === 'exercise' ? 'Próximo exercício' : 'Próxima série';
     return rem > 0
       ? [bigBtn('Pular descanso', 'rest', () => { applyPending(); S.proceedFromRest({ autoStart }); render(); }, 'skip')]
       : [bigBtn(lab, 'go', () => { applyPending(); S.proceedFromRest({ autoStart }); render(); }, 'play')];
   };
   return { body, bottom: bottomFn(), bottomFn };
+}
+
+function nextNode(nx) {
+  const ex = exFor(nx);
+  return h('div', { class: 's-last', style: { display: 'flex', alignItems: 'center', gap: '12px' } }, exThumb(ex),
+    h('div', null, h('b', null, nx.name), h('br'), `Série ${nx.sets.length + 1} de ${nx.target.sets} · ${fmtSet(ex, { load: nx.target.load, reps: nx.target.reps })}`));
 }
 
 // Resultado da série (reps, carga, esforço, RIR). A edição fica num rascunho (ui.pending) até "Salvar";
@@ -451,7 +550,7 @@ function adjustSheet() {
     ],
     footer: h('div', { style: { display: 'grid', gap: '10px', width: '100%' } },
       h('button', { type: 'button', class: 'btn primary lg', onClick: () => apply('today') }, 'Usar somente hoje'),
-      h('button', { type: 'button', class: 'btn secondary lg', onClick: () => apply('default') }, 'Tornar novo padrão'),
+      S.canSetDefault ? h('button', { type: 'button', class: 'btn secondary lg', onClick: () => apply('default') }, 'Tornar novo padrão') : null,
       h('button', { type: 'button', class: 'btn ghost lg', onClick: () => s.close() }, 'Descartar'),
       h('p', { class: 'muted', style: { fontSize: '12.5px', textAlign: 'center' } }, '“Somente hoje” não altera o treino planejado. “Novo padrão” também atualiza o plano para os próximos treinos.')),
   });
@@ -463,7 +562,7 @@ function vOverview() {
     const mark = sx.status === 'done' ? h('span', { class: 'tick', html: icon('check', 16) }) : sx.status === 'skipped' ? h('span', { class: 'tick skip', html: icon('skip', 14) }) : null;
     return h('button', { type: 'button', class: `it ${i === S.d.cursor.ei ? 'cur' : ''}`, onClick: () => { S.goTo(i); render(); } },
       exThumb(exFor(sx)),
-      h('div', { class: 'grow' }, h('b', null, `${i + 1}. ${sx.name}`), h('small', null, `${sx.sets.length}/${sx.target.sets} séries${sx.status === 'skipped' ? ' · pulado' : sx.status === 'done' ? ' · concluído' : ''}`)),
+      h('div', { class: 'grow' }, h('b', null, `${i + 1}. ${sx.name}`), h('small', null, `${sx.sets.length}/${sx.target.sets} séries${sx.status === 'skipped' ? ' · pulado' : sx.status === 'done' ? ' · concluído' : ''}${inGroup(S.d.exercises, i) ? ' · bi-set' : ''}`)),
       mark);
   });
   const body = [h('div', null, h('div', { class: 's-title' }, S.d.workoutName), h('div', { class: 's-sub' }, 'Toque em um exercício para ir até ele (útil quando o aparelho está ocupado).')), h('div', { class: 's-list' }, items)];

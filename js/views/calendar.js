@@ -112,7 +112,9 @@ export function sessionDetail(s) {
     const p = ex.planned || {};
     const card = h('div', { class: 'card', style: { marginTop: '10px', padding: '12px' } },
       h('div', { class: 'row sb' }, h('b', null, ex.name), ex.status === 'skipped' ? h('span', { class: 'badge warn' }, 'pulado') : null),
-      h('p', { class: 'muted', style: { fontSize: '13.5px' } }, `Planejado: ${p.sets} × ${repUnitText({ repUnit: unit }, p.reps)} · ${loadText(ex, p.load)} · descanso ${restText(p.rest ?? 0)}`));
+      h('p', { class: 'muted', style: { fontSize: '13.5px' } }, `Planejado: ${p.sets} × ${repUnitText({ repUnit: unit }, p.reps)} · ${loadText(ex, p.load)} · descanso ${restText(p.rest ?? 0)}`),
+      ex.swappedFrom ? h('p', { class: 'muted', style: { fontSize: '13.5px' } }, `Feito no lugar de ${ex.swappedFrom}`) : null,
+      ex.warmups?.length ? h('p', { class: 'muted', style: { fontSize: '13.5px' } }, `Aquecimento: ${ex.warmups.map((x) => fmtSet({ repUnit: unit }, x)).join(' · ')}`) : null);
     if (exerciseDone(ex)) {
       card.appendChild(h('div', { style: { marginTop: '6px' } }, h('div', { class: 'muted', style: { fontSize: '12px', fontWeight: 800, letterSpacing: '.05em', textTransform: 'uppercase' } }, 'Realizado'),
         ex.sets.map((x) => h('div', { class: 'setline' }, h('b', null, fmtSet({ repUnit: unit }, x)), setExtras(x) ? h('span', { class: 'eff' }, setExtras(x)) : null, x.restActual ? h('span', { class: 'eff' }, `· descansou ${fmtDur(x.restActual)}`) : null))));

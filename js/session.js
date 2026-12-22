@@ -5,9 +5,11 @@
 //   planned  = o que o treino planejado dizia no início da sessão (nunca muda)
 //   target   = o alvo de HOJE (pode ser ajustado: "usar somente hoje" ou "tornar novo padrão")
 //   sets[]   = o que REALMENTE aconteceu (carga/reps realizadas, tempos, descanso)
+//   warmups[] = séries de aquecimento, sempre à parte: nunca entram em volume, histórico ou progressão
 import { uid, round1 } from './util.js';
 import * as store from './store.js';
 import { sessionTotals } from './stats.js';
+import { groupBounds } from './biset.js';
 
 export const PHASE = { OVERVIEW: 'overview', INTRO: 'intro', READY: 'ready', RUNNING: 'running', REST: 'rest', FINISH: 'finish', SUMMARY: 'summary' };
 
@@ -19,7 +21,7 @@ export function createDraft(workout) {
   return {
     id: uid(), workoutId: workout.id, workoutName: workout.name, workoutDescription: workout.description || '',
     startedAt: t, endedAt: null, feel: null, note: '', version: 1,
-    exercises: workout.items.map((it) => {
+    exercises: workout.items.map((it, i) => {
       const ex = store.getExercise(it.exerciseId) || {};
       const planned = { sets: it.sets, reps: it.reps, load: it.load || 0, rest: it.rest ?? 90 };
       return {
@@ -27,6 +29,7 @@ export function createDraft(workout) {
         art: ex.art || null, repUnit: ex.repUnit || 'reps', bodyweight: !!ex.bodyweight, notes: it.notes || '',
         planned, target: { ...planned }, changes: [],
         status: 'pending', startedAt: null, endedAt: null, durationSec: 0, sets: [],
+        ...(it.biset && i < workout.items.length - 1 ? { biset: true } : {}),
       };
     }),
     cursor: { ei: 0, phase: PHASE.OVERVIEW, setStartedAt: null, rest: null },
@@ -57,7 +60,25 @@ export class Session {
     this._save();
   }
   openOverview() { this.d.cursor.phase = PHASE.OVERVIEW; this._save(); }
+  _open(i) { const e = this.d.exercises[i]; return e.status === 'pending' || (e.status === 'active' && e.sets.length < e.target.sets); }
+  // Bi-set: próximo exercício do mesmo grupo (em círculo, terminando nele mesmo) que ainda tem série. -1 = não há bi-set em aberto.
+  _groupNext(from) {
+    const [a, b] = groupBounds(this.d.exercises, from), n = b - a + 1;
+    if (n < 2) return -1;
+    for (let k = 1; k <= n; k++) { const i = a + ((from - a + k) % n); if (this._open(i)) return i; }
+    return -1;
+  }
+  // Terminar a série atual leva direto (sem descanso) ao parceiro do bi-set?
+  get flowsToPartner() {
+    const ei = this.d.cursor.ei, ex = this.cur;
+    if (!ex) return false;
+    const [a, b] = groupBounds(this.d.exercises, ei), n = b - a + 1;
+    for (let k = 1; k < n; k++) { const i = a + ((ei - a + k) % n); if (this._open(i)) return i > ei; }
+    return false;
+  }
   nextPendingIndex(from = this.d.cursor.ei) {
+    const g = this._groupNext(from);
+    if (g >= 0 && g !== from) return g;   // termina o bi-set antes de seguir na lista
     const n = this.d.exercises.length;
     for (let k = 1; k <= n; k++) {
       const i = (from + k) % n;
@@ -151,7 +172,13 @@ export class Session {
     const lastOfExercise = ex.sets.length >= tgt.sets;
     const lastExercise = this.nextPendingIndex() < 0;
     if (lastOfExercise) this._endExercise();
-    if (lastOfExercise && lastExercise) {
+    const partner = this._groupNext(c.ei);
+    if (partner >= 0) {
+      const instant = partner > c.ei;     // ainda na mesma volta: emenda; no fim da volta: descansa
+      c.phase = PHASE.REST;
+      c.rest = { startedAt: t, plannedSec: instant ? 0 : tgt.rest, endsAt: instant ? null : t + tgt.rest * 1000, setIdx: ex.sets.length - 1, next: 'partner', nextEi: partner, instant, ei: c.ei, alerted: instant || tgt.rest <= 0 };
+      if (instant) set.restPlanned = 0; else set.restStartedAt = t;
+    } else if (lastOfExercise && lastExercise) {
       c.phase = PHASE.REST; c.rest = { endsAt: null, startedAt: t, plannedSec: 0, setIdx: ex.sets.length - 1, next: 'finish', ei: c.ei };
     } else {
       set.restStartedAt = t;
@@ -210,6 +237,15 @@ export class Session {
     this._closeRestIfAny();
     if (next === 'finish') { this.d.cursor.phase = PHASE.FINISH; this._save(); return; }
     if (next === 'exercise') { this._advanceAfterExercise(); return; }
+    if (next === 'partner') {
+      const c = this.d.cursor, first = !this.d.exercises[r.nextEi].sets.length;
+      c.ei = r.nextEi;
+      if (first) this.cur.introSkipped = true;
+      this.startExercise();
+      // emendando, a série já começa; na 1ª vez para antes, para conferir a carga
+      if (autoStart || (r.instant && !first)) this.startSet();
+      return;
+    }
     if (autoStart) this.startSet(); else { this.d.cursor.phase = PHASE.READY; this._save(); }
   }
 
@@ -227,9 +263,46 @@ export class Session {
   async _applyDefault(ex, patch) {
     const w = store.getWorkout(this.d.workoutId);
     if (!w) return;
-    const items = w.items.map((it) => (it.id === ex.itemId ? { ...it, ...patch } : it));
+    // exercício trocado "só hoje": o item do plano ainda é o original e não pode receber a carga do substituto
+    const items = w.items.map((it) => (it.id === ex.itemId && it.exerciseId === ex.exerciseId ? { ...it, ...patch } : it));
     await store.saveWorkout({ ...w, items });
   }
+  get canSetDefault() { // o plano deste treino ainda tem este exercício neste item?
+    const ex = this.cur, w = store.getWorkout(this.d.workoutId);
+    return !!w && w.items.some((it) => it.id === ex.itemId && it.exerciseId === ex.exerciseId);
+  }
+
+  // Troca o exercício atual (aparelho ocupado…). Séries já feitas ficam no exercício original.
+  // scope: 'today' (somente hoje) | 'default' (também troca no plano). `load` = última carga usada no novo (0 = a definir).
+  async swapExercise(next, scope, { load = 0 } = {}) {
+    const c = this.d.cursor, old = this.cur, w = store.getWorkout(this.d.workoutId);
+    const d = next.defaults || {}, unit = next.repUnit || 'reps';
+    const sameUnit = unit === (old.repUnit || 'reps');
+    const plan = { sets: Math.max(1, old.target.sets - old.sets.length), reps: sameUnit ? old.target.reps : d.reps || 12, load, rest: old.target.rest };
+    const fresh = {
+      itemId: old.itemId, exerciseId: next.id, name: next.name, group: next.group, secondary: next.secondary || [], equipment: next.equipment,
+      art: next.art || null, repUnit: unit, bodyweight: !!next.bodyweight, notes: '',
+      planned: plan, target: { ...plan }, changes: [], status: 'active', startedAt: clock(), endedAt: null, durationSec: 0, sets: [],
+      introSkipped: true, swappedFrom: old.swappedFrom && !old.sets.length ? old.swappedFrom : old.name, ...(old.biset ? { biset: true } : {}),
+    };
+    this._closeRestIfAny();
+    if (old.sets.length) {
+      const linked = groupBounds(this.d.exercises, c.ei); // mantém o bi-set em volta da troca
+      this._endExercise();
+      if (linked[1] > linked[0]) old.biset = true;
+      this.d.exercises.splice(c.ei + 1, 0, fresh); c.ei += 1;
+    } else this.d.exercises[c.ei] = fresh;
+    c.phase = PHASE.READY; c.setStartedAt = null; c.rest = null;
+    if (scope === 'default' && w) {
+      const full = { exerciseId: next.id, sets: old.target.sets, reps: plan.reps, load: plan.load, rest: plan.rest, notes: '' };
+      await store.saveWorkout({ ...w, items: w.items.map((it) => (it.id === old.itemId ? { ...it, ...full } : it)) });
+    }
+    this._save();
+  }
+
+  // ----- aquecimento -----
+  addWarmup({ reps, load }) { const ex = this.cur; (ex.warmups = ex.warmups || []).push({ reps, load, at: clock() }); this._save(); }
+  removeWarmup(i) { const ex = this.cur; ex.warmups.splice(i, 1); if (!ex.warmups.length) delete ex.warmups; this._save(); }
   addExtraSet() { const ex = this.cur; ex.target.sets += 1; ex.changes.push({ at: clock(), scope: 'today', from: { ...ex.target, sets: ex.target.sets - 1 }, to: { ...ex.target } }); this._save(); }
 
   // ----- finalização -----

@@ -1,6 +1,7 @@
 // Lista de treinos, editor de treino (itens, ordem, substituição) e importação de lista de texto.
 import { h, clear, fmtNum, norm, uid, groupBy, isTimed, unitShort, unitLong } from '../util.js';
 import * as store from '../store.js';
+import { toggleLink, swapWithNext, removeAt } from '../biset.js';
 import { app } from '../app.js';
 import {
   btn, icon, iconBtn, pageHead, chips, field, textInput, textArea, stepper, openSheet, confirmDialog, menuSheet, toast, empty,
@@ -75,7 +76,7 @@ async function delWorkout(w) {
 // ================= Seletor de exercícios =================
 // "Adicionar exercício": busca, filtros (grupo, equipamento, tipo, nível), favoritos e recentes.
 // Resolve com os ids escolhidos, ou ['__new__'] (com .query = texto buscado) para criar um exercício novo.
-export function pickExercises({ multi = true, title = 'Escolher exercício', exclude = [] } = {}) {
+export function pickExercises({ multi = true, title = 'Escolher exercício', exclude = [], create: canCreate = true } = {}) {
   return new Promise((resolve) => {
     const sel = new Set(); let done = false, finder = null;
     const footBtn = btn('Adicionar', { onClick: () => finish([...sel]) });
@@ -84,7 +85,7 @@ export function pickExercises({ multi = true, title = 'Escolher exercício', exc
     function finish(ids) { done = true; s.close(); resolve(ids); }
     const create = (q) => { const r = ['__new__']; r.query = q; finish(r); };
     finder = createFinder({
-      key: 'pick', sections: true, grouped: true, rememberQuery: false, onCreate: create,
+      key: 'pick', sections: true, grouped: true, rememberQuery: false, onCreate: canCreate ? create : null,
       getList: () => store.listExercises().filter((e) => !exclude.includes(e.id)),
       renderRow: (e, { star }) => {
         const row = h('div', { class: `li ${sel.has(e.id) ? 'sel' : ''}`, role: 'button', tabindex: '0', 'aria-pressed': multi ? String(sel.has(e.id)) : null });
@@ -134,16 +135,21 @@ export function workoutEditorView([id]) {
         exThumb(ex),
         h('button', { type: 'button', class: 'meta', onClick: () => editItem(it), 'aria-label': `Editar ${ex.name}` },
           h('b', null, `${i + 1}. ${ex.name}`),
-          h('span', null, `${setsRepsText(ex, it)} · ${loadText(ex, it.load)} · ${restText(it.rest)}`)),
+          h('span', null, `${setsRepsText(ex, it)} · ${loadText(ex, it.load)} · ${it.biset && w.items[i + 1] ? 'sem descanso' : restText(it.rest)}`)),
         h('div', { class: 'mv' },
           h('button', { type: 'button', class: 'icon-btn', disabled: i === 0, 'aria-label': 'Mover para cima', html: icon('up', 18), onClick: () => moveItem(i, -1) }),
           h('button', { type: 'button', class: 'icon-btn', disabled: i === w.items.length - 1, 'aria-label': 'Mover para baixo', html: icon('down', 18), onClick: () => moveItem(i, 1) }))));
+      const nx = w.items[i + 1] && store.getExercise(w.items[i + 1].exerciseId);
+      if (it.biset && nx) {
+        list.appendChild(h('div', { class: 'biset-link' }, h('span', { html: icon('link', 16) }), h('span', { class: 'grow' }, 'Bi-set · sem descanso entre eles'),
+          h('button', { type: 'button', class: 'link', 'aria-label': `Desfazer bi-set de ${ex.name} com ${nx.name}`, onClick: () => { toggleLink(w.items, i); changed(); } }, 'Desfazer')));
+      }
     });
     list.appendChild(h('div', { style: { marginTop: '12px', display: 'grid', gap: '10px' } },
       btn('Adicionar exercícios', { kind: 'secondary', ic: 'plus', block: true, onClick: addExercises })));
   }
   const changed = () => { draw(); ed.check(); };
-  function moveItem(i, d) { [w.items[i], w.items[i + d]] = [w.items[i + d], w.items[i]]; changed(); }
+  function moveItem(i, d) { swapWithNext(w.items, d > 0 ? i : i - 1); changed(); }
   // ida e volta (criar exercício, ver animação): o rascunho segue na memória e volta para esta tela
   function stageAndGo(path) {
     app.stagedWorkout = { w: store.clone(w), base: ed.base(), routeId: id };
@@ -158,6 +164,7 @@ export function workoutEditorView([id]) {
   }
   function editItem(it) {
     const ex = store.getExercise(it.exerciseId);
+    const idx = w.items.indexOf(it), nx = w.items[idx + 1] && store.getExercise(w.items[idx + 1].exerciseId);
     const sSets = stepper({ value: it.sets, min: 1, max: 20, decimals: 0 });
     const sReps = stepper({ value: it.reps, min: 1, max: 300, decimals: 0 });
     const sLoad = stepper({ value: it.load || 0, min: 0, max: 999, step: ex?.defaults?.loadStep || 1, unit: 'kg' });
@@ -173,9 +180,10 @@ export function workoutEditorView([id]) {
         field('Observações', notes),
         h('p', { class: 'muted', style: { fontSize: '13px' } }, 'Vale para este treino daqui para frente (depois de salvar o treino). O histórico já realizado não é alterado.'),
         h('div', { class: 'menu', style: { marginTop: '8px' } },
+          nx ? h('button', { class: 'menu-item', type: 'button', onClick: () => { s.close(); toggleLink(w.items, idx); changed(); } }, h('span', { class: 'ico', html: icon('link', 20) }), it.biset ? 'Desfazer bi-set com o próximo' : `Bi-set com o próximo: ${nx.name}`) : null,
           h('button', { class: 'menu-item', type: 'button', onClick: async () => { s.close(); const [nid] = await pickExercises({ multi: false, title: 'Substituir por…' }); if (!nid) return; if (nid === '__new__') return stageAndGo(`/exercicio/novo?w=${w.id}`); const n = store.newWorkoutItem(nid); Object.assign(it, { exerciseId: nid, sets: n.sets, reps: n.reps, load: n.load, rest: n.rest }); changed(); toast('Exercício substituído. Ajuste séries e carga se precisar.'); } }, h('span', { class: 'ico', html: icon('swap', 20) }), 'Substituir por outro exercício'),
           h('a', { class: 'menu-item', href: `#/exercicio/${it.exerciseId}?w=${w.id}&i=${it.id}`, onClick: (e) => { e.preventDefault(); s.close(); stageAndGo(`/exercicio/${it.exerciseId}?w=${w.id}&i=${it.id}`); } }, h('span', { class: 'ico', html: icon('film', 20) }), 'Ver animação e histórico'),
-          h('button', { class: 'menu-item danger', type: 'button', onClick: () => { s.close(); w.items = w.items.filter((x) => x.id !== it.id); changed(); } }, h('span', { class: 'ico', html: icon('trash', 20) }), 'Remover do treino')),
+          h('button', { class: 'menu-item danger', type: 'button', onClick: () => { s.close(); removeAt(w.items, idx); changed(); } }, h('span', { class: 'ico', html: icon('trash', 20) }), 'Remover do treino')),
       ],
       footer: [btn('Descartar', { kind: 'secondary', onClick: () => s.close() }), btn('Salvar', { onClick: () => { Object.assign(it, { sets: sSets.get(), reps: sReps.get(), load: sLoad.get(), rest: sRest.get(), notes: notes.value.trim() }); s.close(); changed(); } })],
     });

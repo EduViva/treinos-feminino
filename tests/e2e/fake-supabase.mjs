@@ -37,7 +37,7 @@ export function createFake({ autoconfirm = true } = {}) {
   let offline = false;
   let last = 0;
   const now = () => { last = Math.max(last + 1, Date.now()); return new Date(last).toISOString(); }; // relógio do servidor: real e monotônico
-  const state = { autoconfirm, failNext: [], delay: 0 };
+  const state = { autoconfirm, failNext: [], delay: 0, missingColumns: [] };
 
   const userByToken = (req) => {
     const m = /^Bearer (.+)$/.exec(req.headers.authorization || '');
@@ -190,6 +190,8 @@ export function createFake({ autoconfirm = true } = {}) {
       const upsert = /resolution=merge-duplicates/.test(prefer);
       const staged = [];
       for (const raw of arr) {
+        const miss = state.missingColumns.find((c) => c in raw); // banco ainda sem uma migration
+        if (miss) return json(400, { code: 'PGRST204', message: `Could not find the '${miss}' column of '${name}' in the schema cache` });
         const row = { ...raw };
         if (TABLES[name].pk.includes('id') && !row.id) row.id = randomUUID();
         const bad = writeCheck(row); if (bad) return bad;

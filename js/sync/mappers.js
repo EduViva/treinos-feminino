@@ -118,15 +118,18 @@ export function workoutToRows(w, userId) {
   const items = (w.items || []).filter((it) => isUuid(it.exerciseId) && isUuid(it.id)).map((it, i) => ({
     id: it.id, workout_id: w.id, user_id: userId, exercise_id: it.exerciseId, position: i,
     sets: clamp(it.sets, 1, 20, 3), reps: clamp(it.reps, 1, 3600, 12), load: Math.max(0, Number(it.load) || 0),
-    rest_seconds: clamp(it.rest, 0, 900, 90), notes: it.notes || '',
+    rest_seconds: clamp(it.rest, 0, 900, 90), notes: it.notes || '', superset_next: !!it.biset,
   }));
   return { row, items };
 }
-export function workoutFromRows(row, itemRows) {
+// `local` = versão que já está no aparelho. Se o servidor ainda não tem a coluna superset_next, o bi-set local é preservado.
+export function workoutFromRows(row, itemRows, local) {
+  const was = new Map((local?.items || []).map((it) => [it.id, !!it.biset]));
   return {
     id: row.id, name: row.name, description: row.description || '', weekday: row.weekday ?? null, order: row.position ?? 0, archived: !!row.is_archived,
     items: [...(itemRows || [])].sort((a, b) => a.position - b.position).map((r) => ({
       id: r.id, exerciseId: r.exercise_id, sets: r.sets, reps: r.reps, load: num(r.load) || 0, rest: r.rest_seconds, notes: r.notes || '',
+      ...((r.superset_next === undefined ? was.get(r.id) : r.superset_next) ? { biset: true } : {}),
     })),
     createdAt: ms(row.created_at), updatedAt: ms(row.updated_at),
     createdBy: row.created_by || null,
@@ -147,7 +150,8 @@ export function sessionToRows(s, userId) {
     exercises.push({
       session_id: s.id, position: pos, user_id: userId, plan_item_id: isUuid(x.itemId) ? x.itemId : null,
       exercise_id: isUuid(x.exerciseId) ? x.exerciseId : null,
-      exercise_snapshot: { name: x.name, group: x.group ?? null, secondary: x.secondary || [], equipment: x.equipment ?? null, art: x.art ?? null, repUnit: x.repUnit || 'reps', bodyweight: !!x.bodyweight },
+      exercise_snapshot: { name: x.name, group: x.group ?? null, secondary: x.secondary || [], equipment: x.equipment ?? null, art: x.art ?? null, repUnit: x.repUnit || 'reps', bodyweight: !!x.bodyweight,
+        ...(x.biset ? { biset: true } : {}), ...(x.swappedFrom ? { swappedFrom: x.swappedFrom } : {}), ...(x.warmups?.length ? { warmups: x.warmups } : {}) },
       status: ['pending', 'active', 'done', 'skipped'].includes(x.status) ? x.status : 'pending',
       planned_sets: int(p.sets), planned_reps: int(p.reps), planned_load: num(p.load), planned_rest_seconds: int(p.rest),
       target_sets: int(t.sets), target_reps: int(t.reps), target_load: num(t.load), target_rest_seconds: int(t.rest),
@@ -186,6 +190,7 @@ export function sessionFromRows(row) {
       planned: clean(planOf(x.planned_sets, x.planned_reps, x.planned_load, x.planned_rest_seconds)),
       target: clean(planOf(x.target_sets, x.target_reps, x.target_load, x.target_rest_seconds)),
       changes: x.changes || [], status: x.status, startedAt: ms(x.started_at), endedAt: ms(x.ended_at), durationSec: x.duration_seconds ?? 0, sets,
+      ...(snap.biset ? { biset: true } : {}), ...(snap.swappedFrom ? { swappedFrom: snap.swappedFrom } : {}), ...(snap.warmups?.length ? { warmups: snap.warmups } : {}),
     };
   });
   const rec = {

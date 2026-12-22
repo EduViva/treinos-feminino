@@ -134,7 +134,11 @@ const PUSH = {
     const items = [];
     for (const it of all) if (await db.get('exercises', it.exercise_id)) items.push(it); // exercício desconhecido não trava o plano
     must(await client.from('workouts').upsert(row, { onConflict: 'id' }));
-    if (items.length) must(await client.from('workout_exercises').upsert(items, { onConflict: 'id' }));
+    const put = async (rows) => { if (rows.length) must(await client.from('workout_exercises').upsert(rows, { onConflict: 'id' })); };
+    try { await put(items); } catch (e) {
+      if (!/superset_next/.test(e.message || '')) throw e;             // banco ainda sem a coluna: o bi-set fica só no aparelho
+      await put(items.map(({ superset_next, ...r }) => r));
+    }
     let del = client.from('workout_exercises').delete().eq('workout_id', w.id);
     if (items.length) del = del.not('id', 'in', `(${items.map((i) => i.id).join(',')})`);
     must(await del);
@@ -246,7 +250,7 @@ const PULL = [
     async apply(r, pend) {
       if (pend.has(`workout:${r.id}`)) return;
       if (r.deleted_at) return db.del('workouts', r.id);
-      await db.put('workouts', M.workoutFromRows(r, r.workout_exercises));
+      await db.put('workouts', M.workoutFromRows(r, r.workout_exercises, await db.get('workouts', r.id)));
     } },
   { name: 'sessions', table: 'workout_sessions', select: '*, session_exercises(*, session_sets(*))', order2: 'id', page: 100,
     async apply(r, pend) {

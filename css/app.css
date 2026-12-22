@@ -501,7 +501,7 @@ h1, h2, h3, h4 { letter-spacing: -.025em; font-weight: 700; }
 .stat span { font-weight: 600; }
 .ex-row { border-radius: 20px; border: 1px solid var(--line); box-shadow: var(--shadow); }
 .thumb { background: #F0EEEA; border-radius: 14px; }
-.thumb-ph { color: var(--ink); }
+.thumb-ph { color: #1B1B1D; }
 .empty-ic { background: var(--primary-soft); color: var(--ink); border-radius: 50%; }
 .details { border-radius: 16px; }
 .banner { border-radius: 20px; }
@@ -750,3 +750,18 @@ input[type=email]:focus, input[type=password]:focus { border-color: var(--primar
 .wq-list > .editbar { margin-top: 0; }
 .card > .editbar.sticky { margin-top: 16px; box-shadow: 0 8px 24px rgba(20, 18, 14, .22); }
 .leave-actions { display: grid; gap: 10px; width: 100%; }
+
+/* ---------- Modo treino: bi-set, aquecimento, troca ---------- */
+.s-biset { display: inline-flex; align-items: center; gap: 8px; align-self: flex-start; max-width: 100%; background: #3A2316; color: #FF9A66; border-radius: 999px; padding: 6px 12px; font-weight: 700; font-size: 14px; }
+.s-biset span { display: inline-flex; min-width: 0; }
+.s-warm { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.s-warm .lb { color: var(--s-muted); font-weight: 700; font-size: 14px; }
+.s-warm .pill { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 16px; border-radius: 999px; border: 1px solid var(--s-line); background: var(--s-card); color: #fff; font-size: 14.5px; font-weight: 700; }
+.s-warm .pill.add { border-style: dashed; border-color: #4A4A4E; color: var(--s-muted); }
+.s-warm .pill span { display: inline-flex; }
+.timer-sticky .timer-label { font-size: 12px; letter-spacing: .1em; }
+.timer-sticky .grow { min-width: 0; }
+.timer-sticky .btnrow > .bigbtn { padding: 0 8px; }
+.biset-link { display: flex; align-items: center; gap: 8px; margin: 6px 0 6px 28px; padding: 4px 12px; border-left: 3px solid var(--accent); color: var(--accent-ink); font-size: 13.5px; font-weight: 700; }
+.biset-link span { display: inline-flex; }
+.biset-link .link { min-height: 40px; }

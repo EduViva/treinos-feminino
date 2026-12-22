@@ -172,6 +172,16 @@ OVERVIEW ⇄ INTRO → READY → RUNNING → REST ─┬→ READY (próxima sér
 * Tela ligada durante o treino (Screen Wake Lock, configurável).
 * Durações gravadas: treino, cada exercício, cada série, cada descanso e total de descanso.
 
+### 4.1 Bi-set, troca e aquecimento
+
+* **Bi-set** (`biset.js`): `item.biset = true` = emendado com o **próximo** item; vários seguidos formam uma sequência. A sessão alterna os
+  exercícios (`rest.next = 'partner'`) e só descansa no fim da volta. No banco: `workout_exercises.superset_next`
+  (migration `20261222120000_superset`). Sem a coluna, o app sincroniza normalmente e o bi-set fica só no aparelho.
+* **Trocar** (`Session.swapExercise`, sugestões em `alternatives.js`): séries já feitas ficam no exercício original; o substituto entra com as que faltam.
+  "Somente hoje" não toca no plano; "novo padrão" troca o item. `swappedFrom` guarda o nome do original.
+* **Aquecimento**: `exercise.warmups[]`, fora de `sets[]` — por isso não entra em volume, histórico nem progressão.
+* Na sessão realizada, `biset`, `swappedFrom` e `warmups` ficam em `session_exercises.exercise_snapshot` (jsonb).
+
 ## 5. Progressão (`progression.js`)
 
 Conservadora e explicável. Só sugere quando **todos** os critérios abaixo passam, sempre com dados reais:
@@ -241,7 +251,7 @@ Os dados já ficam na conta. O backup em arquivo continua disponível como **có
 |---|---|---|
 | Unitários | `npm test` | progressão, estatísticas, importador, catálogo (dados válidos), seed em dia, busca, mappers, importação de dados antigos |
 | Segurança no banco | `npm run db:test` | RLS/RBAC/Storage: aluna A × B, instrutor vinculado × não vinculado, escopos, admin, catálogo somente leitura, `erase_my_data` |
-| E2E | `npm run e2e` | `run`/`run2` (fluxos originais do app, adaptados), `edit` (Salvar/Descartar em todas as telas, aviso ao sair, rascunho do treino), `cloud` (login, sincronização, offline, dois aparelhos, **segunda usuária só vê o que é dela**), `legacy` (migração de dados antigos) |
+| E2E | `npm run e2e` | `run`/`run2` (fluxos originais do app, adaptados), `training` (bi-set, troca, aquecimento), `edit` (Salvar/Descartar em todas as telas, aviso ao sair, rascunho do treino), `cloud` (login, sincronização, offline, dois aparelhos, **segunda usuária só vê o que é dela**), `legacy` (migração de dados antigos) |
 
 Os E2E usam um **Supabase simulado em processo** (`tests/e2e/fake-supabase.mjs`: Auth, REST com filtros do PostgREST, Storage,
 emulação de RLS e FKs) interceptando a rede do navegador — rápido, determinístico e sem tocar no banco real.
