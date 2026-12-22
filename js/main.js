@@ -307,10 +307,21 @@ app.importLegacy = async () => {
 // ---------------------------------------------------------------- abertura
 async function boot() {
   auth.onAuthChange((event, session) => {
-    if (event === 'PASSWORD_RECOVERY' && phase !== 'app') { showAuth({ mode: 'newpass' }); return; }
-    if (event === 'SIGNED_IN' && phase === 'auth' && session?.user) { enter({ id: session.user.id, email: session.user.email }); return; }
+    if (event === 'PASSWORD_RECOVERY') { if (phase === 'auth' && !auth.isResettingByCode()) showAuth({ mode: 'newpass' }); return; }
+    // veio do link de recuperação: só entra depois de escolher a nova senha (USER_UPDATED)
+    if ((event === 'SIGNED_IN' || event === 'USER_UPDATED') && phase === 'auth' && session?.user && !auth.recoveryPending() && !auth.isResettingByCode()) { enter({ id: session.user.id, email: session.user.email }); return; }
     if (event === 'SIGNED_OUT' && phase === 'app') sessionExpired();
   });
+  if (auth.cameFromLink || auth.recoveryPending()) {
+    showView(splashView('Só um instante…'));
+    const session = await auth.currentSession().catch(() => null); // espera o link ser trocado por uma sessão
+    if (auth.recoveryPending() && session) { showAuth({ mode: 'newpass' }); return; }
+    if (!session) {
+      auth.clearRecovery();
+      showAuth({ error: 'Esse link não funcionou: ele pode ter expirado, já ter sido usado ou ter sido aberto em outro navegador. Se você acabou de confirmar o cadastro, é só entrar. Para trocar a senha, peça um novo e-mail e abra o link neste mesmo navegador.' });
+      return;
+    }
+  }
   const ident = auth.cachedIdentity();
   if (!ident) { showAuth(); return; }
   await enter(ident);

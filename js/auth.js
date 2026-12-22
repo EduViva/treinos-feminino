@@ -7,6 +7,21 @@ import { createClient } from './vendor/supabase.js';
 import { SUPABASE_URL, SUPABASE_KEY } from './config.js';
 
 const STORAGE_KEY = 'treinos-auth';
+
+// Recuperação de senha pelo link do e-mail. O link volta para o app com ?code=… e já cria a sessão, então é preciso
+// lembrar que falta a nova senha: 'asked:<ms>' = pediu o e-mail; 'open' = abriu o link e ainda não escolheu a senha.
+const RECOVERY_KEY = 'treinos-recovery';
+const getMark = () => { try { return localStorage.getItem(RECOVERY_KEY) || ''; } catch { return ''; } };
+const setMark = (v) => { try { if (v) localStorage.setItem(RECOVERY_KEY, v); else localStorage.removeItem(RECOVERY_KEY); } catch { /* sem armazenamento */ } };
+// Lido antes de createClient, que consome e limpa a URL.
+const back = new URLSearchParams(location.search), backHash = new URLSearchParams(location.hash.replace(/^#/, ''));
+export const cameFromLink = back.has('code') || back.has('error_code') || backHash.has('error_code');
+if (back.has('code') && Date.now() - Number(getMark().split(':')[1] || 0) < 86400000) setMark('open');
+export const recoveryPending = () => getMark() === 'open';
+export const clearRecovery = () => setMark('');
+let resettingByCode = false;
+export const isResettingByCode = () => resettingByCode;
+
 export const supabase = createClient(SUPABASE_URL, SUPABASE_KEY, {
   auth: { storageKey: STORAGE_KEY, persistSession: true, autoRefreshToken: true, detectSessionInUrl: true, flowType: 'pkce' },
 });
@@ -29,11 +44,12 @@ export async function signUp({ email, password, name }) {
   return { session: data.session, user: data.user, needsConfirmation: !data.session };
 }
 export async function signIn({ email, password }) {
+  clearRecovery(); // lembrou da senha: não precisa mais trocar
   const { data, error } = await supabase.auth.signInWithPassword({ email, password });
   if (error) throw error;
   return data.session;
 }
-export async function signOut() { await supabase.auth.signOut({ scope: 'local' }).catch(() => {}); }
+export async function signOut() { clearRecovery(); await supabase.auth.signOut({ scope: 'local' }).catch(() => {}); }
 export async function resendConfirmation(email) {
   const { error } = await supabase.auth.resend({ type: 'signup', email, options: { emailRedirectTo: redirectUrl() } });
   if (error) throw error;
@@ -41,6 +57,7 @@ export async function resendConfirmation(email) {
 export async function requestPasswordReset(email) {
   const { error } = await supabase.auth.resetPasswordForEmail(email, { redirectTo: redirectUrl() });
   if (error) throw error;
+  setMark(`asked:${Date.now()}`);
 }
 // type: 'signup' (confirmar cadastro) | 'recovery' (recuperar senha)
 export async function verifyCode({ email, token, type }) {
@@ -51,6 +68,12 @@ export async function verifyCode({ email, token, type }) {
 export async function updatePassword(password) {
   const { error } = await supabase.auth.updateUser({ password });
   if (error) throw error;
+  clearRecovery();
+}
+// Código do e-mail + nova senha num passo só.
+export async function resetByCode({ email, token, password }) {
+  resettingByCode = true;
+  try { await verifyCode({ email, token, type: 'recovery' }); await updatePassword(password); } finally { resettingByCode = false; }
 }
 export async function currentSession() { const { data } = await supabase.auth.getSession(); return data.session; }
 export const onAuthChange = (fn) => supabase.auth.onAuthStateChange(fn).data.subscription;
@@ -67,6 +90,7 @@ export function friendlyAuthError(e) {
   if (/rate limit|too many|over_email_send_rate_limit|over_request_rate_limit/i.test(m) || /rate_limit/.test(code)) return 'Muitas tentativas. Aguarde alguns minutos e tente novamente.';
   if (/token has expired|otp_expired|invalid.*(token|otp)|otp.*invalid/i.test(m) || code === 'otp_expired') return 'Código inválido ou expirado. Peça um novo.';
   if (/unable to validate email|invalid.*email|email address.*invalid/i.test(m) || code === 'email_address_invalid') return 'Esse e-mail não parece válido.';
+  if (/auth session missing/i.test(m) || e?.name === 'AuthSessionMissingError') return 'O link expirou. Peça um novo e-mail de recuperação.';
   if (/new password should be different/i.test(m)) return 'Escolha uma senha diferente da anterior.';
   if (/signups? not allowed|signup_disabled/i.test(m)) return 'Novos cadastros estão desativados no momento.';
   return m || 'Algo deu errado. Tente novamente.';

@@ -79,6 +79,10 @@ export function createFake({ autoconfirm = true } = {}) {
       const u = users.get(String(body.refresh_token || '').replace('rt-', ''));
       return u && !state.revoked?.has(u.id) ? json(200, sessionFor(u)) : json(400, { code: 400, error_code: 'refresh_token_not_found', msg: 'Invalid Refresh Token: Refresh Token Not Found' });
     }
+    if (path === '/auth/v1/token' && query.get('grant_type') === 'pkce') { // link do e-mail aberto (?code=…)
+      const u = users.get(String(body.auth_code).replace('link-', ''));
+      return u ? json(200, sessionFor(u)) : json(404, { code: 404, error_code: 'flow_state_not_found', msg: 'invalid flow state, no valid flow state found' });
+    }
     if (path === '/auth/v1/verify') {
       const u = byEmail(body.email);
       if (!u || codes.get(u.email) !== String(body.token)) return json(403, { code: 403, error_code: 'otp_expired', msg: 'Token has expired or is invalid' });

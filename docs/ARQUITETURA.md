@@ -151,6 +151,10 @@ E-mail + senha (mínimo 8). Confirmação e recuperação por **código de 6 dí
 > O SMTP padrão do Supabase é limitado (poucos e-mails por hora, só para o time do projeto em alguns planos). Para
 > produção, configure um **SMTP próprio** em *Authentication → SMTP* — sem isso o cadastro de novas usuárias pode falhar por limite.
 
+**Recuperação pelo link:** o modelo de e-mail padrão só traz link. Ao voltar com `?code=`, a marca `treinos-recovery` (localStorage)
+faz o app pedir a nova senha antes de entrar, mesmo com sessão ou treino abertos. O link só vale no navegador que fez o pedido (PKCE).
+Para o e-mail trazer também o código, inclua `{{ .Token }}` no modelo *Reset password*. Logada, a pessoa troca a senha no Perfil.
+
 ### Dados da versão antiga (sem conta)
 No primeiro login, se existir o banco local antigo (`treinos-feminino`), o app **oferece importar** para a conta:
 treinos, sessões, atividades, bem-estar, pesos, exercícios próprios e mídias; ids antigos de exercícios padrão
@@ -251,7 +255,7 @@ Os dados já ficam na conta. O backup em arquivo continua disponível como **có
 |---|---|---|
 | Unitários | `npm test` | progressão, estatísticas, importador, catálogo (dados válidos), seed em dia, busca, mappers, importação de dados antigos |
 | Segurança no banco | `npm run db:test` | RLS/RBAC/Storage: aluna A × B, instrutor vinculado × não vinculado, escopos, admin, catálogo somente leitura, `erase_my_data` |
-| E2E | `npm run e2e` | `run`/`run2` (fluxos originais do app, adaptados), `training` (bi-set, troca, aquecimento), `edit` (Salvar/Descartar em todas as telas, aviso ao sair, rascunho do treino), `cloud` (login, sincronização, offline, dois aparelhos, **segunda usuária só vê o que é dela**), `legacy` (migração de dados antigos) |
+| E2E | `npm run e2e` | `run`/`run2` (fluxos originais do app, adaptados), `training` (bi-set, troca, aquecimento), `password` (recuperar e trocar senha), `edit` (Salvar/Descartar em todas as telas, aviso ao sair, rascunho do treino), `cloud` (login, sincronização, offline, dois aparelhos, **segunda usuária só vê o que é dela**), `legacy` (migração de dados antigos) |
 
 Os E2E usam um **Supabase simulado em processo** (`tests/e2e/fake-supabase.mjs`: Auth, REST com filtros do PostgREST, Storage,
 emulação de RLS e FKs) interceptando a rede do navegador — rápido, determinístico e sem tocar no banco real.

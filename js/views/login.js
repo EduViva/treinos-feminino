@@ -2,11 +2,11 @@
 // O código de 6 dígitos do e-mail funciona dentro do app instalado (o link abriria em outro navegador).
 import { h, clear } from '../util.js';
 import * as auth from '../auth.js';
-import { btn, icon, iconBtn, field, segmented } from '../ui.js';
+import { btn, icon, iconBtn, field, segmented, details } from '../ui.js';
 
 const input = (attrs) => h('input', { type: 'text', autocapitalize: 'none', autocorrect: 'off', spellcheck: 'false', ...attrs });
 
-function passwordInput({ value = '', autocomplete = 'current-password', label = 'Senha', placeholder = '' } = {}) {
+export function passwordInput({ value = '', autocomplete = 'current-password', label = 'Senha', placeholder = '' } = {}) {
   const el = h('input', { type: 'password', value, autocomplete, 'aria-label': label, placeholder, autocapitalize: 'none', autocorrect: 'off' });
   const eye = iconBtn('eye', 'Mostrar senha', () => {
     const show = el.type === 'password';
@@ -21,7 +21,7 @@ function passwordInput({ value = '', autocomplete = 'current-password', label = 
 const labeled = (label, node, hint) => h('label', { class: 'field' }, h('span', { class: 'field-label' }, label), node, hint ? h('span', { class: 'field-hint' }, hint) : null);
 
 // mode: 'signin' | 'signup' | 'confirm' | 'forgot' | 'reset' | 'newpass'
-export function authView({ mode = 'signin', email = '', onDone, notice = '' } = {}) {
+export function authView({ mode = 'signin', email = '', onDone, notice = '', error = '' } = {}) {
   let cur = mode, mail = email, busy = false;
   const root = h('div', { class: 'auth' });
   const card = h('div', { class: 'card', style: { marginTop: '14px' } });
@@ -47,6 +47,7 @@ export function authView({ mode = 'signin', email = '', onDone, notice = '' } = 
     clear(card);
     card.appendChild(msg); say(note || notice || '', !!(note || notice));
     notice = '';
+    if (error) { say(error); error = ''; }
     const off = offlineNote(); if (off) card.appendChild(off);
     if (cur === 'signin' || cur === 'signup') card.appendChild(segmented({ options: [['signin', 'Entrar'], ['signup', 'Criar conta']], value: cur, onChange: (v) => go(v, { email: readMail() }) }));
     ({ signin, signup, confirm, forgot, reset, newpass })[cur]();
@@ -115,36 +116,39 @@ export function authView({ mode = 'signin', email = '', onDone, notice = '' } = 
 
   function forgot() {
     card.append(h('h3', { style: { marginBottom: '6px' } }, 'Recuperar senha'),
-      h('p', { class: 'muted', style: { marginBottom: '14px' } }, 'Informe o e-mail da conta. Enviaremos um código para você criar uma nova senha.'),
-      form([emailField(), submit('Enviar código'), h('div', { class: 'links' }, link('Voltar', 'signin'))], (b) => run(b, async () => {
+      h('p', { class: 'muted', style: { marginBottom: '14px' } }, 'Informe o e-mail da conta. Enviaremos uma mensagem para você criar uma nova senha.'),
+      form([emailField(), submit('Enviar e-mail'), h('div', { class: 'links' }, link('Voltar', 'signin'))], (b) => run(b, async () => {
         mail = readMail();
         if (!mail) return say('Informe seu e-mail.');
         await auth.requestPasswordReset(mail);
-        go('reset', { email: mail, msg: 'Se existir uma conta com esse e-mail, o código chegará em instantes.' });
+        go('reset', { email: mail });
       })));
   }
 
   function reset() {
     const code = codeBlock('Código de recuperação');
     const pw = passwordInput({ autocomplete: 'new-password', label: 'Nova senha', placeholder: 'mínimo 8 caracteres' });
-    card.append(h('h3', { style: { marginBottom: '6px' } }, 'Nova senha'),
-      h('p', { class: 'muted', style: { marginBottom: '14px' } }, `Digite o código enviado para ${mail} e escolha a nova senha.`),
-      form([field('Código do e-mail', code), labeled('Nova senha', pw.node), submit('Salvar nova senha'),
-        h('div', { class: 'links' }, link('Voltar', 'signin'))], (b) => run(b, async () => {
+    const installed = window.matchMedia('(display-mode: standalone)').matches || navigator.standalone;
+    card.append(h('h3', { style: { marginBottom: '6px' } }, 'Veja seu e-mail'),
+      h('p', { style: { marginBottom: '10px' } }, `Se existir uma conta com ${mail}, a mensagem chega em instantes. Toque no link dela e a tela para criar a nova senha vai abrir.`),
+      h('p', { class: 'muted', style: { marginBottom: '14px' } }, installed
+        ? 'O link não abre dentro do app instalado. Se ele der erro, abra o app pelo navegador (Safari ou Chrome), peça a recuperação por lá e depois entre aqui com a senha nova.'
+        : 'Abra o link neste mesmo aparelho e navegador. Veja também o spam.'),
+      details('O e-mail veio com um código?', form([field('Código do e-mail', code), labeled('Nova senha', pw.node), submit('Salvar nova senha')], (b) => run(b, async () => {
         if (code.value.length < 6) return say('Digite o código de 6 dígitos.');
         if (pw.el.value.length < 8) return say('A senha precisa ter pelo menos 8 caracteres.');
-        await auth.verifyCode({ email: mail, token: code.value, type: 'recovery' });
-        await auth.updatePassword(pw.el.value);
+        await auth.resetByCode({ email: mail, token: code.value, password: pw.el.value });
         await onDone();
-      })));
-    code.focus();
+      }))),
+      h('div', { class: 'links' }, link('Voltar', 'signin')));
   }
 
   // Chegou pelo link do e-mail (a sessão já existe): só falta a nova senha.
   function newpass() {
     const pw = passwordInput({ autocomplete: 'new-password', label: 'Nova senha', placeholder: 'mínimo 8 caracteres' });
     card.append(h('h3', { style: { marginBottom: '6px' } }, 'Escolha uma nova senha'),
-      form([labeled('Nova senha', pw.node), submit('Salvar nova senha')], (b) => run(b, async () => {
+      form([labeled('Nova senha', pw.node), submit('Salvar nova senha'),
+        h('div', { class: 'links' }, h('button', { type: 'button', class: 'link', onClick: (e) => run(e.currentTarget, async () => { auth.clearRecovery(); await onDone(); }) }, 'Entrar sem trocar a senha'))], (b) => run(b, async () => {
         if (pw.el.value.length < 8) return say('A senha precisa ter pelo menos 8 caracteres.');
         await auth.updatePassword(pw.el.value);
         await onDone();

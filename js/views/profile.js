@@ -6,6 +6,7 @@ import {
   btn, icon, pageHead, field, textInput, selectInput, numInput, readNum, openSheet, confirmDialog, toast, stepper, chips, alertDialog, details,
 } from '../ui.js';
 import * as auth from '../auth.js';
+import { passwordInput } from './login.js';
 import * as sync from '../sync/engine.js';
 import * as db from '../db.js';
 import { legacySummary } from '../legacy.js';
@@ -258,6 +259,7 @@ function accountCard() {
     h('div', { class: 'row' }, h('div', { class: 'avatar', 'aria-hidden': 'true' }, (email || store.firstName() || '?').charAt(0).toUpperCase()),
       h('div', { class: 'grow' }, h('b', null, email || 'Conta conectada'), status)),
     h('div', { class: 'row wrap', style: { marginTop: '12px' } }, syncBtn,
+      btn('Trocar senha', { kind: 'secondary', size: 'sm', ic: 'lock', onClick: () => passwordSheet(email) }),
       btn('Sair', { kind: 'ghost', size: 'sm', ic: 'logout', onClick: () => app.signOut() })));
   card._destroy = sync.onStatus(draw);
   // dados antigos (versão sem conta) ainda neste aparelho?
@@ -270,6 +272,22 @@ function accountCard() {
         h('div', { style: { marginTop: '10px' } }, btn('Importar para minha conta', { size: 'sm', onClick: () => app.importLegacy() })))));
   }).catch(() => {});
   return card;
+}
+
+function passwordSheet(email) {
+  const pw = passwordInput({ autocomplete: 'new-password', label: 'Nova senha', placeholder: 'mínimo 8 caracteres' });
+  const err = h('div', { role: 'status', 'aria-live': 'polite' });
+  const fail = (t) => { clear(err); err.appendChild(h('p', { class: 'form-error' }, t)); };
+  const save = btn('Salvar', { onClick: async () => {
+    if (pw.el.value.length < 8) return fail('A senha precisa ter pelo menos 8 caracteres.');
+    save.disabled = true;
+    try { await auth.updatePassword(pw.el.value); s.close(); toast('Senha trocada. Use a nova na próxima vez que entrar.'); } catch (e) { fail(auth.friendlyAuthError(e)); } finally { save.disabled = false; }
+  } });
+  const s = openSheet({
+    title: 'Trocar senha', className: 'compact',
+    body: [h('p', { class: 'muted', style: { marginBottom: '12px' } }, `Vale para a conta ${email}. Exige internet.`), err, h('label', { class: 'field' }, h('span', { class: 'field-label' }, 'Nova senha'), pw.node)],
+    footer: [btn('Cancelar', { kind: 'secondary', onClick: () => s.close() }), save],
+  });
 }
 
 async function eraseAll() {
