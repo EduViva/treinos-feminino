@@ -24,6 +24,7 @@ const shotFull = (name) => page.screenshot({ path: `${OUT}/${name}.png`, fullPag
 const wait = (ms) => page.waitForTimeout(ms);
 const tap = async (name, opts = {}) => { const l = page.getByRole('button', { name, exact: opts.exact ?? false }).first(); await l.click({ timeout: 4000 }); };
 const text = (sel) => page.locator(sel).first().innerText();
+const serie = (t, timeout = 4000) => page.locator('.s-set .cell b').first().filter({ hasText: t }).waitFor({ timeout }).then(() => true, () => false);
 const hasText = async (t, timeout = 3000) => page.getByText(t, { exact: false }).first().waitFor({ timeout }).then(() => true).catch(() => false);
 const sessEval = (fn, arg) => page.evaluate(fn, arg);
 
@@ -114,7 +115,9 @@ await tap('Iniciar treino');
 await page.waitForSelector('.sess');
 ok(await hasText('Leg press'), 'abre direto no 1º exercício (Leg press)');
 ok(await page.getByRole('button', { name: 'Iniciar exercício' }).count() === 0 && await page.locator('.sess').getByRole('button', { name: /^Iniciar/ }).count() === 0 && await page.getByRole('button', { name: 'Descansar', exact: true }).count() === 1, '“Iniciar treino” já começa a 1ª série (não pede “Iniciar”)');
-ok(await hasText('Série 1 de 3') && await hasText('Como fazer'), 'a 1ª série já mostra o que a apresentação mostrava (instruções, sugestão)');
+ok(await serie('1/3') && await page.locator('.s-tip').count() === 1, 'a 1ª série mostra os três valores e a sugestão em uma linha');
+await page.getByRole('button', { name: 'Como fazer' }).click(); ok(await page.locator('.sheet .steps li').count() > 0, 'o (i) abre como fazer o exercício'); await page.keyboard.press('Escape'); await page.waitForFunction(() => !document.querySelector('.sheet'));
+await page.locator('.s-tip').click(); await page.waitForSelector('.sheet .sug');
 await wait(500);
 await shot('03-intro-leg-press');
 ok(await hasText('Por que'), 'sugestão mostra “Por que esta sugestão” — explicação visível') || ok(await hasText('Testar 25 kg'), 'sugestão: testar 25 kg');
@@ -136,8 +139,8 @@ ok(sg && sg.decision === 'accepted' && sg.currentLoad === 20 && sg.newLoad === 2
 
 step('4. Série 1: alterar carga SOMENTE HOJE');
 await page.waitForSelector('.s-set');
-ok(await hasText('Série 1 de 3'), 'série 1 de 3');
-ok((await page.locator('.s-set .cell b').first().innerText()) === '25', 'carga alvo hoje = 25 (após aceitar)');
+ok(await serie('1/3'), 'série 1 de 3');
+ok(/^25\s*kg$/.test(await page.locator('.s-set .cell b').nth(2).innerText()), 'carga alvo hoje = 25 (após aceitar)');
 await page.locator('.s-set button.cell').first().click();
 await page.waitForSelector('.sheet');
 await page.locator('.sheet .stepper-btn[aria-label="Diminuir"]').first().click();
@@ -147,7 +150,7 @@ await shot('05-ajustar');
 ok(await hasText('Usar somente hoje') && await hasText('Tornar novo padrão'), 'ajuste oferece [USAR SOMENTE HOJE] e [TORNAR NOVO PADRÃO]');
 await page.getByRole('button', { name: 'Usar somente hoje' }).click();
 await wait(300);
-ok((await page.locator('.s-set .cell b').first().innerText()) === '22', 'carga de hoje = 22');
+ok(/^22\s*kg$/.test(await page.locator('.s-set .cell b').nth(2).innerText()), 'carga de hoje = 22');
 const wToday = await sessEval(async () => (await import('/js/store.js')).state.workouts[0].items[0].load);
 ok(wToday === 25, 'plano permanece 25 (alteração só hoje não mexeu no padrão)');
 await shot('06-ready');
@@ -189,7 +192,7 @@ ok(/Próxima série/i.test(await page.locator('.bigbtn.go').innerText()), 'com o
 await shot('09-rest-over');
 await tap('Próxima série');
 await page.waitForSelector('.s-set');
-ok(await hasText('Série 2 de 3'), 'passa para a série 2 de 3');
+ok(await serie('2/3'), 'passa para a série 2 de 3');
 
 step('6. Séries 2 e 3 (pulando descanso) e próximo exercício');
 for (let i = 0; i < 2; i++) {
@@ -197,7 +200,7 @@ for (let i = 0; i < 2; i++) {
   await page.waitForSelector('.ring');
   if (i === 0) { // descanso curto: segue sozinho para a próxima série
     await tap('Editar', { exact: true }); await page.locator('.sheet .stepper-val').click(); await page.locator('.sheet .stepper-input').fill('5'); await page.locator('.sheet .stepper-input').press('Enter'); await page.getByRole('button', { name: 'Aplicar' }).click();
-    ok(await page.locator('.s-sub', { hasText: /^Série 3 de 3$/ }).waitFor({ timeout: 8000 }).then(() => true, () => false) && await page.locator('.ring').count() === 0, 'terminado o descanso, vai sozinho para a próxima série');
+    ok(await serie('3/3', 8000) && await page.locator('.ring').count() === 0, 'terminado o descanso, vai sozinho para a próxima série');
     ok(await page.locator('.sess.flash').count() > 0, 'o aviso de fim do descanso aparece na tela nova');
   } else await tap('Pular descanso');
   await wait(200);
@@ -206,7 +209,7 @@ await page.waitForSelector('.s-s-nothing', { timeout: 500 }).catch(() => {});
 ok(await hasText('Extensora', 4000) || await hasText('extensora'), 'depois da 3ª série vai para o próximo exercício (Cadeira extensora)');
 await shot('10-next-exercise');
 // pular o 2º exercício, depois finalizar mais cedo
-await tap('Pular');
+await tap('Mais', { exact: true }); await tap('Pular este exercício'); await wait(300);
 await page.getByRole('button', { name: 'Pular', exact: true }).last().click().catch(() => {});
 await wait(300);
 
@@ -387,7 +390,7 @@ await page.close();
 page = await ctx.newPage(); wire(page);
 await page.goto(BASE);
 await page.waitForSelector('.sess', { timeout: 6000 });
-ok(await hasText('Série 1 de 3') && await page.getByRole('button', { name: /^(Descansar|Terminei)$/ }).count() === 1, 'sessão retomada automaticamente no ponto em que estava');
+ok(await serie('1/3') && await page.getByRole('button', { name: /^(Descansar|Terminei)$/ }).count() === 1, 'sessão retomada automaticamente no ponto em que estava');
 const clockResumed = await text('.s-top .clock');
 ok(/^\d\d:\d\d$/.test(clockResumed) && clockResumed !== '00:00', `o tempo do treino continua contando por carimbo de tempo (${clockResumed})`);
 await page.getByRole('button', { name: 'Menu do treino' }).click();

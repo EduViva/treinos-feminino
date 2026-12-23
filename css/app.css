@@ -791,3 +791,18 @@ input[type=email]:focus, input[type=password]:focus { border-color: var(--primar
 .rec-list a { display: flex; align-items: center; gap: 10px; color: inherit; text-decoration: none; padding: 10px 0; }
 .rec-list a > .rec { flex: 1; min-width: 0; } .rec-list a + a { border-top: 1px solid var(--line-2); }
 .rec-list a > .muted { flex: none; font-size: 13px; }
+
+/* ====== Modo treino: tela do exercício enxuta ====== */
+.s-name { display: flex; align-items: center; gap: 10px; }
+.s-name .s-title { flex: 1; min-width: 0; }
+.s-name .icon-btn { flex: none; width: 44px; height: 44px; border-radius: 50%; background: var(--s-card); color: var(--s-ink); border: 1px solid var(--s-line); }
+.sess .visual.sv-fill { flex: 1 1 260px; min-height: 180px; max-height: 420px; display: flex; flex-direction: column; }
+.sess .visual.sv-fill .visual-stage { flex: 1; min-height: 0; aspect-ratio: auto; background: #fff; }
+.s-set.lab-top .cell { display: flex; flex-direction: column; justify-content: center; gap: 4px; padding: 12px 4px 14px; }
+.s-set.lab-top .cell b { font-size: clamp(26px, 9vw, 38px); }
+.s-set.lab-top .cell small { font-size: .5em; color: var(--s-muted); letter-spacing: 0; }
+.s-hint { text-align: center; color: var(--s-muted); font-size: 14px; font-weight: 600; margin: -2px 0 0; }
+.s-tip { align-self: center; display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 16px; border-radius: 999px; background: #1F1B17; border: 1px solid #6A3A20; color: #fff; font-size: 14.5px; font-weight: 700; }
+.s-tip .ico, .s-tip span:first-child { color: #FF9A66; display: inline-flex; }
+.s-set.lab-top .cell b.long { font-size: clamp(19px, 6.4vw, 27px); }
+.sheet .later { margin-bottom: 16px; min-height: 52px; white-space: normal; font-size: 14.5px; }

@@ -168,18 +168,18 @@ function render() {
 function renderBottom() { if (!ui || !ui.view) return; const b = ui.view.bottomFn ? ui.view.bottomFn() : ui.view.bottom; clear(ui.bottom); b.forEach((n) => ui.bottom.appendChild(n)); }
 
 function topBar() {
-  const c = S.d.cursor, ex = S.cur;
+  const c = S.d.cursor;
   const total = S.d.exercises.length;
   let where = '';
   if (S.phase === PHASE.OVERVIEW) where = 'Seu treino';
   else if (S.phase === PHASE.FINISH) where = 'Fim do treino';
-  else where = `Exercício ${c.ei + 1}/${total}${ex && (S.phase === PHASE.READY || S.phase === PHASE.RUNNING || S.phase === PHASE.REST) ? ` · Série ${Math.min(S.phase === PHASE.REST ? ex.sets.length : ex.sets.length + 1, ex.target.sets)}/${ex.target.sets}` : ''}`;
+  else where = `Exercício ${c.ei + 1} de ${total}`;
   const clockEl = h('div', { class: 'clock num', 'aria-label': 'Tempo total de treino' }, fmtClock(S.elapsedSec()));
   ui.live.clock = clockEl;
   return h('div', { class: 's-top' },
-    h('button', { type: 'button', class: 'icon-btn', 'aria-label': 'Lista de exercícios', html: icon('list', 24), onClick: () => { applyPending(); S.openOverview(); render(); } }),
+    h('button', { type: 'button', class: 'icon-btn', 'aria-label': 'Menu do treino', html: icon('left', 24), onClick: menu }),
     h('div', { class: 'mid' }, clockEl, h('div', { class: 'where' }, where)),
-    h('button', { type: 'button', class: 'icon-btn', 'aria-label': 'Menu do treino', html: icon('more', 24), onClick: menu }));
+    h('button', { type: 'button', class: 'icon-btn', 'aria-label': 'Lista de exercícios', html: icon('list', 24), onClick: () => { applyPending(); S.openOverview(); render(); } }));
 }
 function progressBar() {
   return h('div', { class: 's-prog', 'aria-hidden': 'true' }, S.d.exercises.map((e, i) => h('i', { class: e.status === 'done' || e.status === 'skipped' ? 'done' : i === S.d.cursor.ei ? 'cur' : '' })));
@@ -205,9 +205,9 @@ async function finishEarly() {
 }
 
 // ------------------------------------------------------------------ blocos reutilizáveis
-function visual(sx, { big = false, phaseText = false } = {}) {
+function visual(sx, { big = false, fill = false, phaseText = false } = {}) {
   const v = exerciseVisual(exFor(sx), { compact: true, controls: big, phaseText, startOn: undefined });
-  v.classList.add(big ? 'sv-big' : 'sv-small');
+  v.classList.add(fill ? 'sv-fill' : big ? 'sv-big' : 'sv-small');
   ui.visuals.push(v);
   return v;
 }
@@ -235,12 +235,6 @@ function infoPills(sx) {
 function pendingSuggestion(sx) {
   const res = sx.suggestionHandled ? null : evaluateFor(sx.exerciseId);
   return res && res.status === 'suggest' && !res.decided ? res : null;
-}
-function suggestionBlock(sx, res) {
-  return suggestionCard(res, {
-    workoutId: S.d.workoutId, compact: false,
-    onDecided: async (rec) => { if (rec.decision !== 'ignored') await S.adjustTarget({ load: rec.newLoad }, 'suggestion'); sx.suggestionHandled = true; S._save(); render(); },
-  });
 }
 // "Bi-set com X" (ou tri-set) para o exercício de índice i; null se ele não faz parte de um.
 function bisetNode(i) {
@@ -289,6 +283,7 @@ function swapSheet() {
   const s = openSheet({
     title: 'Trocar exercício', className: 'tall dark swap',
     body: [
+      S.d.exercises.some((x, i) => i !== S.d.cursor.ei && S._open(i)) ? h('button', { type: 'button', class: 'btn secondary block later', onClick: () => { s.close(); S.openOverview(); render(); } }, 'Aparelho ocupado? Fazer outro do treino e voltar depois') : null,
       h('p', { class: 'muted', style: { marginBottom: '12px' } }, `No lugar de ${sx.name}.`, alts.length ? ` Opções de ${String(ex.group || '').toLowerCase()}:` : ''),
       alts.length ? h('div', { class: 'list' }, alts.map(row)) : null,
     ],
@@ -344,29 +339,64 @@ function vIntro() {
 
 // ------------------------------------------------------------------ READY (antes de cada série por tempo)
 // Corpo comum: antes da série (por tempo) e durante a série (por repetição, que não passa pelo READY).
+// Tela enxuta: nome, imagem grande, três valores que se tocam para mudar e UM botão principal. O resto fica no (i) e em "Mais".
+const nameRow = (sx, ex) => h('div', { class: 's-name' }, h('div', { class: 's-title' }, sx.name),
+  h('button', { type: 'button', class: 'icon-btn', 'aria-label': 'Como fazer', html: icon('info', 22), onClick: () => infoSheet(sx, ex) }));
+function bigCells(sx, ex) {
+  const t = sx.target, p = sx.planned, timed = isTimed(sx.repUnit);
+  const cell = (lab, val, changed) => h('button', { type: 'button', class: `cell ${changed ? 'edited' : ''}`, onClick: () => adjustSheet(), 'aria-label': `${lab}: ${Array.isArray(val) ? val.join('') : val}. Toque para alterar` },
+    h('span', null, lab), h('b', String(val).length > 4 && !Array.isArray(val) ? { class: 'long' } : null, Array.isArray(val) ? [val[0], h('small', null, val[1])] : val));
+  return h('div', { class: 's-set lab-top' },
+    cell('Série', [`${S.nextSetIndex + 1}`, `/${t.sets}`], t.sets !== p.sets),
+    cell(timed ? 'Tempo' : 'Repetições', repUnitText(ex, t.reps), t.reps !== p.reps),
+    cell('Carga', t.load ? [fmtNum(t.load, 1), ' kg'] : sx.bodyweight ? 'Corpo' : '—', t.load !== p.load));
+}
 function setBody() {
   const sx = S.cur, ex = exFor(sx);
-  const n = S.nextSetIndex + 1;
   const prev = sx.sets[sx.sets.length - 1];
-  const sugg = prev && Math.abs((prev.load || 0) - sx.target.load) > 0.01 ? prev : null;
-  // 1ª série de um exercício que começou direto (sem a tela de apresentação): mostra aqui sugestão, observação e instruções
-  const intro = !prev && sx.introSkipped;
-  const sugRes = intro ? pendingSuggestion(sx) : null;
-  const body = [
-    h('div', null, h('div', { class: 's-title' }, sx.name), h('div', { class: 's-sub' }, `Série ${n} de ${sx.target.sets}`, sx.swappedFrom ? ` · no lugar de ${sx.swappedFrom}` : '')),
+  const keep = prev && Math.abs((prev.load || 0) - sx.target.load) > 0.01 ? prev : null;
+  const sug = !prev && sx.introSkipped ? pendingSuggestion(sx) : null; // sugestão só na 1ª série
+  const last = lastTime(sx.exerciseId);
+  const line = prev ? `Série ${prev.n}: ${fmtSet(ex, prev)}` : last ? `Última vez: ${last.sets.map((x) => fmtSet(ex, x)).join(' · ')}` : 'Toque em um valor para mudar';
+  const pill = (txt, ic, onClick) => h('button', { type: 'button', class: 's-tip', onClick }, h('span', { html: icon(ic, 18) }), h('span', null, txt));
+  return [
+    nameRow(sx, ex),
+    sx.swappedFrom ? h('div', { class: 's-sub' }, `No lugar de ${sx.swappedFrom}`) : null,
     bisetNode(S.d.cursor.ei),
-    visual(sx),
-    setCells(sx),
-    warmupBlock(sx, ex),
-    sugRes ? suggestionBlock(sx, sugRes) : null,
-    sugg ? h('button', { type: 'button', class: 'bigbtn sec', style: { minHeight: '46px', fontSize: '15px' }, onClick: async () => { await S.adjustTarget({ load: sugg.load }, 'today'); render(); } }, `Usar ${fmtNum(sugg.load, 1)} kg como na série anterior`) : null,
-    intro && sx.notes ? h('div', { class: 's-last' }, h('b', null, 'Observação: '), sx.notes) : null,
-    prev ? h('div', { class: 's-last' }, h('b', null, `Série ${prev.n}: `), fmtSet(ex, prev)) : lastTimeNode(sx.exerciseId, ex),
-    intro ? howTo(ex) : null,
+    visual(sx, { fill: true }),
+    bigCells(sx, ex),
+    h('p', { class: 's-hint' }, line),
+    sug ? pill(`Sugestão: testar ${fmtNum(sug.suggestedLoad, 1)} kg`, 'sparkle', () => suggestionSheet(sx, sug)) : null,
+    keep ? pill(`Usar ${fmtNum(keep.load, 1)} kg como na série anterior`, 'check', async () => { await S.adjustTarget({ load: keep.load }, 'today'); render(); }) : null,
+    sx.warmups?.length ? warmupBlock(sx, ex) : null,
+    !prev && sx.notes ? h('div', { class: 's-last' }, h('b', null, 'Observação: '), sx.notes) : null,
   ];
-  return body;
 }
-const setActions = () => h('div', { class: 'btnrow' }, bigBtn('Ajustar', 'sec', adjustSheet), bigBtn('Trocar', 'sec', swapSheet), bigBtn(S.cur.sets.length ? 'Encerrar' : 'Pular', 'sec', endEx));
+function infoSheet(sx, ex) {
+  openSheet({ title: sx.name, className: 'tall dark', body: [
+    infoPills(sx),
+    ex.instructions?.length ? h('ol', { class: 'steps', style: { marginTop: '14px' } }, ex.instructions.map((x) => h('li', null, x))) : null,
+    ex.tips?.length ? h('p', { class: 'muted', style: { margin: '12px 0' } }, h('b', null, 'Dica: '), ex.tips.join(' ')) : null,
+    sx.notes ? h('p', { style: { margin: '12px 0' } }, h('b', null, 'Observação: '), sx.notes) : null,
+    lastTimeNode(sx.exerciseId, ex),
+  ] });
+}
+function suggestionSheet(sx, res) {
+  const s = openSheet({ title: 'Sugestão de progressão', className: 'tall dark', body: suggestionCard(res, {
+    workoutId: S.d.workoutId, compact: false,
+    onDecided: async (rec) => { s.close(); if (rec.decision !== 'ignored') await S.adjustTarget({ load: rec.newLoad }, 'suggestion'); sx.suggestionHandled = true; S._save(); render(); },
+  }) });
+}
+const setActions = () => h('div', { class: 'btnrow' }, bigBtn('Trocar', 'sec', swapSheet, 'swap'), bigBtn('Mais', 'sec', moreSheet, 'more'));
+function moreSheet() {
+  const sx = S.cur, ex = exFor(sx);
+  menuSheet(sx.name, [
+    { icon: 'edit', label: 'Ajustar séries, carga e descanso', onClick: adjustSheet },
+    canWarmup(sx, ex) && !sx.sets.length ? { icon: 'flame', label: 'Série de aquecimento', onClick: () => warmupSheet(sx, ex) } : null,
+    { icon: 'info', label: 'Como fazer', onClick: () => infoSheet(sx, ex) },
+    { icon: 'skip', label: sx.sets.length ? 'Encerrar este exercício' : 'Pular este exercício', onClick: endEx },
+  ]);
+}
 function vReady() {
   return { body: setBody(), bottom: [bigBtn('Iniciar', 'primary', () => { S.startSet(); render(); }, 'play'), setActions()] };
 }
@@ -384,19 +414,15 @@ async function endEx() {
 function vRunning() {
   ui.setAlerted = false;
   const sx = S.cur, ex = exFor(sx);
-  const n = S.nextSetIndex + 1;
   const timed = isTimed(sx.repUnit);
   const timer = timed ? h('div', { class: 'timer-big num', 'aria-live': 'off' }, '00:00') : null;
   if (timer) ui.live.timer = timer;
   const body = !timed ? setBody() : [
-    h('div', null, h('div', { class: 's-title' }, sx.name), h('div', { class: 's-sub' }, `Série ${n} de ${sx.target.sets} · em andamento`)),
+    nameRow(sx, ex),
     bisetNode(S.d.cursor.ei),
-    visual(sx),
+    visual(sx, { fill: true }),
     h('div', { class: 'timer-wrap' }, h('div', { class: 'timer-label', style: { color: 'var(--s-go)' } }, 'TEMPO RESTANTE'), timer),
-    h('div', { class: 's-set' },
-      h('div', { class: 'cell' }, h('b', null, sx.target.load ? fmtNum(sx.target.load, 1) : sx.bodyweight ? 'Corpo' : '—'), h('span', null, sx.target.load ? 'kg' : sx.bodyweight ? 'peso' : 'sem carga')),
-      h('div', { class: 'cell' }, h('b', null, repUnitText(ex, sx.target.reps)), h('span', null, unitLong(sx.repUnit))),
-      h('div', { class: 'cell' }, h('b', null, `${n}/${sx.target.sets}`), h('span', null, 'série'))),
+    h('p', { class: 's-hint' }, `Série ${S.nextSetIndex + 1} de ${sx.target.sets} · ${repUnitText(ex, sx.target.reps)}${sx.target.load ? ` · ${fmtNum(sx.target.load, 1)} kg` : ''}`),
   ];
   const rests = !timed && !S.finishesWorkout && !S.flowsToPartner; // no bi-set o descanso só vem no fim da volta
   const bottom = [
