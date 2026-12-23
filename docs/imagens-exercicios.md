@@ -54,3 +54,22 @@ Se o ângulo de 3/4 deformar a pose, vale a pose correta em vista lateral ou fro
 
 Também no lote 1, fora desta lista: `agachamento-profundo-mobilidade` e `triceps-polia-barra-reta` (extra).
 Alongamentos e mobilidades de segunda a sexta (16) seguem as instruções do catálogo.
+
+## Alongamentos e mobilidades (aprovados, no app)
+
+- abertura-de-bracos-toracica
+- agachamento-profundo-mobilidade
+- alongamento-biceps-ombros
+- alongamento-dorsais
+- alongamento-gluteo-figura-4
+- alongamento-gluteo-joelho-peito
+- alongamento-peitoral-batente
+- alongamento-posterior-inclinacao-tronco
+- alongamento-posterior-perna-step
+- alongamento-quadriceps-em-pe
+- alongamento-triceps
+- balanco-de-perna
+- circulos-de-ombro
+- gato-camelo
+- ponte-quadril-mobilidade
+- rotacao-externa-ombro-mobilidade
