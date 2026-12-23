@@ -119,12 +119,7 @@ function tick() {
     const r = S.d.cursor.rest;
     if (L.timer) L.timer.textContent = rem > 0 ? fmtClock(Math.ceil(rem)) : `+${fmtClock(Math.ceil(-rem))}`;
     if (L.timer) L.timer.classList.toggle('over', rem <= 0);
-    if (L.ring) {
-      const total = Math.max(1, r.plannedSec);
-      const frac = Math.max(0, Math.min(1, rem / total));
-      L.ring.querySelector('.bar').style.strokeDashoffset = String(L.circ * (1 - frac));
-      L.ring.classList.toggle('over', rem <= 0);
-    }
+    if (L.fill) L.fill.style.width = `${100 * Math.max(0, Math.min(1, rem / Math.max(1, r.plannedSec)))}%`;
     if (L.label) L.label.textContent = rem > 0 ? 'DESCANSO' : 'PRONTA PARA A PRÓXIMA';
     const over = rem <= 0;
     if (over !== ui.over) { ui.over = over; renderBottom(); }
@@ -342,12 +337,12 @@ function vIntro() {
 // Tela enxuta: nome, imagem grande, três valores que se tocam para mudar e UM botão principal. O resto fica no (i) e em "Mais".
 const nameRow = (sx, ex) => h('div', { class: 's-name' }, h('div', { class: 's-title' }, sx.name),
   h('button', { type: 'button', class: 'icon-btn', 'aria-label': 'Como fazer', html: icon('info', 22), onClick: () => infoSheet(sx, ex) }));
-function bigCells(sx, ex) {
+function bigCells(sx, ex, { editable = true } = {}) {
   const t = sx.target, p = sx.planned, timed = isTimed(sx.repUnit);
-  const cell = (lab, val, changed) => h('button', { type: 'button', class: `cell ${changed ? 'edited' : ''}`, onClick: () => adjustSheet(), 'aria-label': `${lab}: ${Array.isArray(val) ? val.join('') : val}. Toque para alterar` },
+  const cell = (lab, val, changed) => h(editable ? 'button' : 'div', editable ? { type: 'button', class: `cell ${changed ? 'edited' : ''}`, onClick: () => adjustSheet(), 'aria-label': `${lab}: ${Array.isArray(val) ? val.join('') : val}. Toque para alterar` } : { class: 'cell' },
     h('span', null, lab), h('b', String(val).length > 4 && !Array.isArray(val) ? { class: 'long' } : null, Array.isArray(val) ? [val[0], h('small', null, val[1])] : val));
   return h('div', { class: 's-set lab-top' },
-    cell('Série', [`${S.nextSetIndex + 1}`, `/${t.sets}`], t.sets !== p.sets),
+    cell('Série', [`${Math.min(sx.sets.length + 1, t.sets)}`, `/${t.sets}`], t.sets !== p.sets),
     cell(timed ? 'Tempo' : 'Repetições', repUnitText(ex, t.reps), t.reps !== p.reps),
     cell('Carga', t.load ? [fmtNum(t.load, 1), ' kg'] : sx.bodyweight ? 'Corpo' : '—', t.load !== p.load));
 }
@@ -454,16 +449,14 @@ function vRest() {
     ui.live.timer = timer; ui.live.label = label;
     body.push(h('div', { class: 'timer-sticky' }, h('div', { class: 'grow' }, label, timer), h('div', { class: 'btnrow', style: { flex: 'none', width: '176px' } }, bigBtn('+15s', 'sec', () => { S.addRest(15); render(); }), bigBtn('Editar', 'sec', editRest))));
   } else if (!isFinish) {
-    const R = 100, circ = 2 * Math.PI * R;
-    const timer = h('div', { class: 'timer-big num', 'aria-live': 'off' }, fmtClock(r.plannedSec));
-    const label = h('div', { class: 'timer-label' }, 'DESCANSO');
-    const ring = h('div', { class: 'ring', style: { width: 'min(58vw, 230px)', height: 'min(58vw, 230px)' } });
-    ring.innerHTML = `<svg viewBox="0 0 240 240"><circle class="track" cx="120" cy="120" r="${R}" fill="none" stroke-width="14"/><circle class="bar" cx="120" cy="120" r="${R}" fill="none" stroke-width="14" stroke-dasharray="${circ}" stroke-dashoffset="0"/></svg>`;
-    ring.appendChild(h('div', { style: { position: 'relative', textAlign: 'center' } }, label, timer));
-    ui.live.timer = timer; ui.live.ring = ring; ui.live.circ = circ; ui.live.label = label;
-    body.push(h('div', { class: 'timer-wrap' }, ring));
-    body.push(h('div', { class: 'btnrow' },
-      bigBtn('+15s', 'sec', () => { S.addRest(15); render(); }), bigBtn('+30s', 'sec', () => { S.addRest(30); render(); }), bigBtn('Editar', 'sec', editRest)));
+    // Mesma tela do exercício, já mostrando o que vem a seguir; a contagem fica no botão principal (restButton).
+    const i = r.next === 'exercise' ? S.nextPendingIndex(r.ei) : r.next === 'partner' ? r.nextEi : r.ei;
+    const nx = S.d.exercises[i] || sx, same = nx === sx, nex = exFor(nx), rec = liveRecord(sx, r.setIdx);
+    body.push(same ? null : h('div', { class: 's-next' }, 'A seguir'), nameRow(nx, nex), bisetNode(i), visual(nx, { fill: true }), bigCells(nx, nex, { editable: same }),
+      h('button', { type: 'button', class: 's-did', 'aria-label': `Ajustar o que você fez na série ${set.n}: ${fmtSet(ex, set)}`, onClick: () => { ui.expandResult = true; ui.pending = fresh(set); render(); } },
+        h('span', null, same ? `Série ${set.n} feita: ` : `${sx.name}: `, h('b', null, fmtSet(ex, set))), h('span', { class: 'link' }, 'Ajustar')),
+      rec ? recordLine(rec) : null);
+    return restView(r, body);
   } else {
     body.push(h('div', null, h('div', { class: 's-title' }, 'Última série registrada'), h('div', { class: 's-sub' }, 'Confira o resultado e finalize o treino.')));
   }
@@ -482,16 +475,27 @@ function vRest() {
     if (nx) body.push(h('div', { class: 's-last', style: { display: 'flex', alignItems: 'center', gap: '12px' } }, exThumb(exFor(nx)), h('div', null, h('b', null, 'Próximo exercício'), h('br'), nx.name)));
   }
 
+  return restView(r, body);
+}
+function restView(r, body) {
   const bottomFn = () => {
     const rem = r.endsAt ? S.restRemainingSec() : 0;
     if (r.next === 'finish') return [bigBtn('Finalizar treino', 'go', () => doFinish(), 'check')];
     if (r.instant) return [bigBtn(S.d.exercises[r.nextEi].sets.length && isTimed(S.d.exercises[r.nextEi].repUnit) ? 'Iniciar' : 'Ir para o próximo', 'primary', leaveRest, 'play')];
-    const lab = r.next === 'exercise' ? 'Próximo exercício' : 'Próxima série';
-    return rem > 0
-      ? [bigBtn('Pular descanso', 'rest', leaveRest, 'skip')]
-      : [bigBtn(lab, 'go', leaveRest, 'play')];
+    if (rem <= 0) return [bigBtn(r.next === 'exercise' ? 'Próximo exercício' : 'Próxima série', 'go', leaveRest, 'play')];
+    if (ui.expandResult) return [bigBtn('Pular descanso', 'rest', leaveRest, 'skip')];
+    const more = (sec) => bigBtn(`+${sec}s`, 'sec', () => { S.addRest(sec); renderBottom(); tick(); });
+    return [restButton(r), h('div', { class: 'btnrow' }, more(15), more(30), bigBtn('Editar', 'sec', editRest))];
   };
   return { body, bottom: bottomFn(), bottomFn };
+}
+// O botão "Descansar" vira a contagem do descanso, no mesmo lugar. Tocar nele pula; os primeiros instantes são
+// ignorados para um toque duplo em "Descansar" não pular sem querer.
+function restButton(r) {
+  const timer = h('span', { class: 'timer-big num', 'aria-live': 'off' }, fmtClock(r.plannedSec)), fill = h('i', { 'aria-hidden': 'true' });
+  ui.live.timer = timer; ui.live.fill = fill;
+  return h('button', { type: 'button', class: 'bigbtn restbtn', 'aria-label': 'Pular descanso', onClick: () => { if (Date.now() - r.startedAt > 700) leaveRest(); } },
+    fill, h('span', { class: 'rb-lab' }, 'Descanso'), timer, h('span', { class: 'rb-skip' }, 'Pular'));
 }
 
 function nextNode(nx) {

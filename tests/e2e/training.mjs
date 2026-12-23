@@ -75,10 +75,10 @@ try {
   await tap('Ir para o próximo');
   R.ok((await title()) === 'Voador', 'agora é o Voador');
   await wait(150); await tap('Descansar');
-  R.ok(await p.locator('.ring').count() === 1 && /Supino reto com barra/.test(await p.locator('.s-body').innerText()), 'no fim da volta: descanso e volta ao Supino');
+  R.ok(await p.locator('.restbtn').count() === 1 && /Supino reto com barra/.test(await p.locator('.s-body').innerText()), 'no fim da volta: descanso e volta ao Supino');
   for (const w of [390, 320]) {
     await p.setViewportSize({ width: w, height: 760 });
-    if (await p.locator('.timer-sticky').count() === 0) await p.locator('.s-edit').getByRole('button', { name: 'Ajustar' }).click();
+    if (await p.locator('.timer-sticky').count() === 0) await p.locator('.s-did').click();
     R.ok(!(await fits()).length, `descanso com o resultado aberto cabe em ${w}px: ${await fits()}`);
     R.ok(await ev(() => { const g = document.createRange(); g.selectNodeContents(document.querySelector('.timer-sticky .timer-big')); return g.getBoundingClientRect().right < document.querySelector('.timer-sticky .btnrow').getBoundingClientRect().left; }), `o tempo não encosta nos botões em ${w}px`);
     await shot(`5-descanso-${w}`);
@@ -108,7 +108,7 @@ try {
   await inSheet('Descartar'); await noSheets();
   await wait(150); await tap('Terminei'); await tap('Ir para o próximo');
   R.ok((await title()) === 'Voador', 'o bi-set continua com o substituto');
-  await wait(150); await tap('Descansar'); await tap('Pular descanso');
+  await wait(150); await tap('Descansar'); await wait(750); await tap('Pular descanso');
   R.ok((await title()) === 'Leg press horizontal', 'terminado o bi-set, segue para o próximo');
 
   R.step('E. Troca como novo padrão, resumo e histórico');

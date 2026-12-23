@@ -169,7 +169,7 @@ await wait(400);
 const dw = await ev(async () => (await import('/js/store.js')).state.workouts.find((w) => w.name === 'Treino D').items[0].load);
 console.log('   sessão do treino:', (await ev(async () => (await import('/js/store.js')).state.sessions.at(-1).workoutName)), JSON.stringify(await ev(async () => (await import('/js/store.js')).state.workouts.map((w) => [w.name, w.items[0]?.load]))));
 ok(dw === 35, 'NOVO PADRÃO: plano do treino agora tem 35 kg');
-await wait(300); await page.getByRole('button', { name: /^(Descansar|Terminei)$/ }).click(); await page.waitForSelector('.ring'); await tap('Pular descanso');
+await wait(300); await page.getByRole('button', { name: /^(Descansar|Terminei)$/ }).click(); await page.waitForSelector('.restbtn'); await wait(750); await tap('Pular descanso');
 await page.getByRole('button', { name: 'Menu do treino' }).click();
 await page.getByRole('button', { name: /Finalizar treino agora/ }).click();
 await page.getByRole('button', { name: 'Finalizar', exact: true }).click();
@@ -197,7 +197,7 @@ ok(await page.getByRole('button', { name: 'Iniciar', exact: true }).count() === 
 await tap('Iniciar', { exact: true }); await wait(1200);
 ok(await page.locator('.timer-big').count() === 1 && /TEMPO RESTANTE/.test(await page.locator('.timer-label').innerText()), 'exercício por tempo: o cronômetro (contagem regressiva) aparece');
 ok(await page.getByRole('button', { name: 'Terminei', exact: true }).count() === 1 && await page.getByRole('button', { name: 'Descansar', exact: true }).count() === 0, 'exercício por tempo: o botão continua “Terminei”');
-await tap('Terminei'); await page.waitForSelector('.ring');
+await tap('Terminei'); await page.waitForSelector('.restbtn');
 ok(true, 'terminar a série por tempo inicia o descanso');
 await discardSession();
 await startByName('Teste última série');
@@ -206,7 +206,7 @@ ok(await page.locator('.sess').getByRole('button', { name: /^Iniciar/ }).count()
 ok(await page.getByRole('button', { name: 'Terminei', exact: true }).count() === 1 && await page.getByRole('button', { name: 'Descansar', exact: true }).count() === 0, 'última série do treino: continua “Terminei” (não há descanso depois)');
 await tap('Terminei');
 await page.waitForSelector('text=Finalizar treino');
-ok(await page.locator('.ring').count() === 0, 'depois da última série vai direto para “Finalizar treino” (sem descanso)');
+ok(await page.locator('.restbtn').count() === 0, 'depois da última série vai direto para “Finalizar treino” (sem descanso)');
 await discardSession();
 
 // ---------------------------------------------------------------- importar texto

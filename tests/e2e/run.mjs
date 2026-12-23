@@ -109,9 +109,10 @@ await page.evaluate((t) => { if (t == null) document.documentElement.removeAttri
 // ================================================================= 3. TREINO
 step('3. Modo treino: iniciar → exercício → sugestão explicada');
 await tap('Ver exercícios'); await page.waitForSelector('.sheet .li');
+ok(await page.locator('.next-card').getByRole('button', { name: 'Iniciar treino' }).count() === 1, 'o cartão do dia também tem “Iniciar treino” direto');
 ok(await page.locator('.sheet .li').count() === await sessEval(async () => (await import('/js/store.js')).nextWorkout().items.length) && await page.locator('.sess').count() === 0, 'tocar no treino do Início mostra a lista de exercícios, sem começar');
 await shot('02b-lista-do-treino');
-await tap('Iniciar treino');
+await page.locator('.sheet').getByRole('button', { name: 'Iniciar treino' }).click();
 await page.waitForSelector('.sess');
 ok(await hasText('Leg press'), 'abre direto no 1º exercício (Leg press)');
 ok(await page.getByRole('button', { name: 'Iniciar exercício' }).count() === 0 && await page.locator('.sess').getByRole('button', { name: /^Iniciar/ }).count() === 0 && await page.getByRole('button', { name: 'Descansar', exact: true }).count() === 1, '“Iniciar treino” já começa a 1ª série (não pede “Iniciar”)');
@@ -163,13 +164,15 @@ ok(await page.getByRole('button', { name: 'Terminei', exact: true }).count() ===
 ok(/^\d\d:\d\d/.test(await text('.s-top .clock')), 'o tempo total do treino continua no topo');
 await shot('07-running');
 await tap('Descansar');
-await page.waitForSelector('.ring');
-ok(await hasText('DESCANSO'), 'descanso inicia ao terminar a série');
-const r0 = await text('.ring .timer-big');
+await page.waitForSelector('.restbtn');
+ok(await page.locator('.s-title').innerText() === 'Leg press horizontal' && await serie('2/3') && await page.locator('.visual').count() === 1, 'o descanso fica na mesma tela: o botão vira a contagem e já aparece a série 2');
+await page.locator('.restbtn').click();
+ok(await page.locator('.restbtn').count() === 1, 'toque duplo em “Descansar” não pula o descanso sem querer');
+const r0 = await text('.restbtn .timer-big');
 ok(/^01:(2|3)\d$/.test(r0) || r0 === '01:30', `descanso planejado ~01:30 (${r0})`);
 await tap('+15s');
 await wait(300);
-ok(/^01:4\d$/.test(await text('.ring .timer-big')), '+15s estende o descanso');
+ok(/^01:4\d$/.test(await text('.restbtn .timer-big')), '+15s estende o descanso');
 // editar para 4 s para esperar o fim
 await tap('Editar', { exact: true });
 await page.waitForSelector('.sheet .stepper-val');
@@ -179,7 +182,7 @@ await page.locator('.sheet .stepper-input').press('Enter');
 await page.getByRole('button', { name: 'Aplicar' }).click();
 await wait(300);
 // registrar resultado real: 10 reps, esforço Moderado, RIR 2
-await page.getByRole('button', { name: 'Ajustar', exact: true }).first().click();
+await page.locator('.s-did').click();
 await page.waitForSelector('.s-edit .stepper');
 await page.locator('.s-edit .stepper').first().locator('.stepper-btn[aria-label="Diminuir"]').click();
 await page.locator('.s-edit .stepper').first().locator('.stepper-btn[aria-label="Diminuir"]').click();
@@ -197,12 +200,12 @@ ok(await serie('2/3'), 'passa para a série 2 de 3');
 step('6. Séries 2 e 3 (pulando descanso) e próximo exercício');
 for (let i = 0; i < 2; i++) {
   await wait(400); await tap('Descansar');
-  await page.waitForSelector('.ring');
+  await page.waitForSelector('.restbtn');
   if (i === 0) { // descanso curto: segue sozinho para a próxima série
     await tap('Editar', { exact: true }); await page.locator('.sheet .stepper-val').click(); await page.locator('.sheet .stepper-input').fill('5'); await page.locator('.sheet .stepper-input').press('Enter'); await page.getByRole('button', { name: 'Aplicar' }).click();
-    ok(await serie('3/3', 8000) && await page.locator('.ring').count() === 0, 'terminado o descanso, vai sozinho para a próxima série');
+    ok(await page.waitForSelector('.restbtn', { state: 'detached', timeout: 8000 }).then(() => true, () => false) && await serie('3/3'), 'terminado o descanso, vai sozinho para a próxima série');
     ok(await page.locator('.sess.flash').count() > 0, 'o aviso de fim do descanso aparece na tela nova');
-  } else await tap('Pular descanso');
+  } else { await wait(750); await tap('Pular descanso'); }
   await wait(200);
 }
 await page.waitForSelector('.s-s-nothing', { timeout: 500 }).catch(() => {});
@@ -383,7 +386,6 @@ ok(counts[0] === 4 && counts[1] === 1 && counts[2] === 1 && counts[3] === 3 && c
 ok((await text('.next-card h2')) === 'Treino B', 'próximo treino avançou para Treino B');
 
 step('11. Treino em andamento sobrevive a fechar o app');
-await tap('Ver exercícios'); await page.waitForSelector('.sheet .li');
 await tap('Iniciar treino');
 await page.waitForSelector('.sess'); await wait(500);
 await page.close();
@@ -413,9 +415,8 @@ ok(await hasText('Treino B'), 'app abre sem internet');
 await page.goto(BASE + '#/exercicios'); await page.waitForSelector('.list');
 ok(await page.locator('.thumb svg').count() > 3, 'biblioteca com animações funciona offline');
 await page.goto(BASE + '#/'); await page.waitForSelector('.next-card');
-await tap('Ver exercícios'); await page.waitForSelector('.sheet .li');
 await tap('Iniciar treino'); await page.waitForSelector('.sess'); await wait(400); await page.getByRole('button', { name: /^(Descansar|Terminei)$/ }).click();
-await page.waitForSelector('.ring');
+await page.waitForSelector('.restbtn');
 ok(true, 'treino (série + descanso) funciona offline');
 await page.getByRole('button', { name: 'Menu do treino' }).click();
 await page.getByRole('button', { name: /Finalizar treino agora/ }).click();

@@ -436,11 +436,6 @@ ol.steps li { margin: 6px 0; }
 .timer-sticky .timer-label { writing-mode: horizontal-tb; }
 .timer-sticky .bigbtn.sec { min-height: 46px; font-size: 14px; border-radius: 14px; }
 .timer-label { font-size: 15px; font-weight: 900; letter-spacing: .14em; color: var(--s-rest); }
-.ring { width: min(72vw, 300px); height: min(72vw, 300px); position: relative; margin: 4px auto; display: flex; align-items: center; justify-content: center; }
-.ring svg { position: absolute; inset: 0; transform: rotate(-90deg); }
-.ring .track { stroke: var(--s-card2); } .ring .bar { stroke: var(--s-rest); transition: stroke-dashoffset .25s linear; stroke-linecap: round; }
-.ring.over .bar { stroke: var(--s-warn); }
-.ring .timer-big { font-size: 50px; position: relative; letter-spacing: -.04em; }
 .s-edit { background: var(--s-card); border-radius: 20px; padding: 14px; }
 .s-edit h4 { font-size: 13px; letter-spacing: .08em; text-transform: uppercase; color: var(--s-muted); margin-bottom: 10px; font-weight: 800; }
 .sess .stepper-btn { background: var(--s-card2); color: #fff; } .sess .stepper-val, .sess .stepper-input { background: var(--s-card2); border-color: var(--s-line); color: #fff; } .sess .stepper-val small { color: var(--s-muted); }
@@ -588,8 +583,6 @@ input[type=text], input[type=date], input[type=time], select, textarea { border-
 .s-edit, .s-last, .s-sum .cell { border: 1px solid var(--s-line); }
 .s-set .cell b, .timer-big, .s-sum .cell b { font-weight: 700; letter-spacing: -.03em; }
 .timer-label { color: var(--s-rest); }
-.ring .bar { stroke: var(--s-rest); }
-.ring.over .bar { stroke: var(--s-go); }
 .timer-big.over { color: var(--s-go); }
 .sess .scale-btn.on { color: #1A0A02; }
 .sess .sug.suggest { background: #1F1B17; border-color: #6A3A20; }
@@ -806,3 +799,20 @@ input[type=email]:focus, input[type=password]:focus { border-color: var(--primar
 .s-tip .ico, .s-tip span:first-child { color: #FF9A66; display: inline-flex; }
 .s-set.lab-top .cell b.long { font-size: clamp(19px, 6.4vw, 27px); }
 .sheet .later { margin-bottom: 16px; min-height: 52px; white-space: normal; font-size: 14.5px; }
+.bigbtn.restbtn { position: relative; overflow: hidden; min-height: 76px; padding: 0 24px; justify-content: space-between; background: var(--s-card2); color: #fff; border: 1px solid var(--s-line); }
+.restbtn i { position: absolute; inset: 0 auto 0 0; background: #B4461A; transition: width .25s linear; }
+.restbtn > span { position: relative; }
+.restbtn .timer-big { font-size: 42px; letter-spacing: -.03em; }
+.restbtn .rb-lab, .restbtn .rb-skip { flex: 1 1 0; font-size: 13px; font-weight: 700; text-transform: none; letter-spacing: 0; line-height: 1.2; }
+.restbtn .rb-lab { text-align: left; font-size: 15px; } .restbtn .rb-skip { text-align: right; }
+.s-next { color: #FF9A66; font-size: 13px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; margin-bottom: -8px; }
+.nc-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: -12px 0 -6px; }
+.next-card .see { min-height: 44px; padding: 0; background: none; border: 0; color: #fff; font-size: 14.5px; font-weight: 600; text-decoration: underline; text-underline-offset: 4px; white-space: nowrap; }
+.s-did { display: flex; align-items: center; justify-content: center; gap: 10px; width: 100%; min-height: 40px; background: none; border: 0; color: var(--s-muted); font-size: 14.5px; font-weight: 600; text-align: left; }
+.s-did b { color: #fff; } .s-did .link { color: #FF9A66; font-weight: 700; flex: none; }
+@media (max-height: 700px) {
+  .sess .visual.sv-fill { min-height: 120px; flex-basis: 120px; }
+  .s-set.lab-top .cell { padding: 8px 4px 9px; }
+  .sess .bigbtn { min-height: 62px; } .sess .bigbtn.sec { min-height: 48px; }
+  .s-body { gap: 9px; }
+}
