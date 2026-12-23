@@ -15,7 +15,7 @@ export default [
     'Em pé, braços estendidos ao lado do corpo.', 'Leve os braços para trás, com as palmas viradas para baixo.', 'Mantenha o peito aberto e sinta a frente do braço e do ombro.',
   ], 'Não force além do confortável.', { ...S, art: 'stretch_biceps', legacy: 'ex-al-biceps-ombro' }),
   pe.pc('alongamento-peitoral-batente', 'Alongamento de peitoral no batente', ['Alongamento de peito', 'Doorway chest stretch'], ['ombros', 'biceps'], 'i', [
-    'Apoie os antebraços no batente, cotovelos na altura dos ombros.', 'Dê um passo à frente, deixando o peito passar pelo batente.', 'Sinta abrir o peito; mantenha o abdômen firme.',
+    'Apoie as mãos no batente, na altura dos ombros, com os cotovelos dobrados.', 'Dê um passo à frente, deixando o peito passar pelo batente.', 'Sinta abrir o peito; mantenha o abdômen firme.',
   ], 'Varie a altura do braço para alongar diferentes fibras.', { ...S, art: 'stretch_chest', legacy: 'ex-al-peitoral' }),
   tr.pc('alongamento-triceps', 'Alongamento de tríceps', ['Triceps stretch', 'Alongamento de braço'], ['ombros'], 'i', [
     'Dobre um braço atrás da cabeça.', 'Com a outra mão, empurre suavemente o cotovelo para trás.', 'Sinta o alongamento no tríceps; depois troque de lado.',

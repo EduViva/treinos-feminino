@@ -21,7 +21,7 @@ const base = { hip: [200, 172], torso: -90, head: -90, ft: 0 };
   ARTS.pec_fly = {
     label: 'Voador', view: 'front', vb: '50 46 300 225', keys: [open, closed], track: ['wristL', 'wristR'],
     muscles: { primary: ['peito'], secondary: ['ombros'] },
-    cues: T(['Costas apoiadas, antebraços nos apoios, braços abertos.', 'Feche os braços à frente, como num abraço.', 'Contraia o peito e segure 1 segundo.', 'Abra devagar até sentir o peito alongar.']), machine,
+    cues: T(['Costas apoiadas, mãos nos pegadores, braços abertos.', 'Feche os braços à frente, como num abraço.', 'Contraia o peito e segure 1 segundo.', 'Abra devagar até sentir o peito alongar.']), machine,
   };
   ARTS.reverse_fly = {
     label: 'Voador invertido', view: 'front', vb: '50 46 300 225', keys: [closed, open], track: ['wristL', 'wristR'],

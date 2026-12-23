@@ -42,7 +42,7 @@ ARTS.stretch_biceps = {
       { hip: [196, 172], torso: -78, head: -82, arm, leg: { ankle: [232, 260], bend: -1 }, farLeg: { ankle: [168, 260], bend: -1 }, ft: 0 },
     ],
     track: [], muscles: { primary: ['peito'], secondary: ['ombros', 'biceps'] },
-    cues: T(['Antebraços apoiados no batente, cotovelos na altura dos ombros.', 'Dê um passo à frente, deixando o peito passar pelo batente.', 'Sinta abrir o peito; mantenha o abdômen firme.', 'Volte devagar.']),
+    cues: T(['Mãos apoiadas no batente, na altura dos ombros, cotovelos dobrados.', 'Dê um passo à frente, deixando o peito passar pelo batente.', 'Sinta abrir o peito; mantenha o abdômen firme.', 'Volte devagar.']),
     machine: () => ({ back: `<rect x="241" y="40" width="200" height="230" fill="#E4E0D8"/>` + bar([237, 50], [237, 268], 9, C.frameDark), front: '' }),
   };
 }

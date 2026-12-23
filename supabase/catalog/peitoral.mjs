@@ -58,7 +58,7 @@ export default [
     'Sente com as costas apoiadas e as pegadas na altura da parte baixa do peito.', 'Empurre as manoplas até quase estender os cotovelos.', 'Retorne devagar controlando a carga.',
   ], 'Evite impulsionar o tronco: o peito deve conduzir o movimento.', { p: 'mach' }),
   g.maq('voador-peitoral', 'Voador', ['Crucifixo na máquina', 'Peck deck', 'Pec deck', 'Pec fly', 'Voador peitoral'], ['ombros'], 'i', [
-    'Costas apoiadas, antebraços nos apoios.', 'Feche os braços à frente como num abraço.', 'Contraia o peito e volte devagar.',
+    'Costas apoiadas, mãos nos pegadores.', 'Feche os braços à frente como num abraço.', 'Contraia o peito e volte devagar.',
   ], 'Regule o banco para os cotovelos ficarem na altura do peito.', { p: 'leg', step: 5, art: 'pec_fly', legacy: 'ex-voador' }),
 
   // ---- cabos

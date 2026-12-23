@@ -38,6 +38,12 @@ test('catálogo é amplo e cobre todos os grupos, equipamentos e tipos principai
     assert.ok(named(s), `faltou exercício básico: ${s}`);
 });
 
+// Textos ajustados a pedido, para combinar com a imagem do exercício (só o 1º passo muda).
+const FIRST_STEP_ADJUSTED = {
+  'voador-peitoral': 'Costas apoiadas, mãos nos pegadores.',
+  'alongamento-peitoral-batente': 'Apoie as mãos no batente, na altura dos ombros, com os cotovelos dobrados.',
+};
+
 test('os exercícios da biblioteca original estão no catálogo, com os MESMOS dados (nada se perde)', () => {
   assert.deepEqual(Object.keys(LEGACY_IDS).sort(), SEED_EXERCISES.map((e) => e.id).sort(), 'todo id legado tem correspondente');
   const bySlug = new Map(CATALOG.map((e) => [e.slug, e]));
@@ -45,7 +51,8 @@ test('os exercícios da biblioteca original estão no catálogo, com os MESMOS d
     const e = bySlug.get(LEGACY_IDS[old.id]);
     assert.ok(e, old.id);
     const at = `${old.id} → ${e.slug}`;
-    assert.deepEqual(e.instructions, old.instructions, `${at}: instruções`);
+    const first = FIRST_STEP_ADJUSTED[e.slug] || old.instructions[0];
+    assert.deepEqual(e.instructions, [first, ...old.instructions.slice(1)], `${at}: instruções`);
     assert.equal(e.art, old.art, `${at}: animação`);
     assert.equal(e.sets, old.defaults.sets, `${at}: séries`);
     assert.equal(e.reps, old.defaults.reps, `${at}: reps`);
