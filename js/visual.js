@@ -4,6 +4,7 @@ import { h, clear } from './util.js';
 import * as store from './store.js';
 import { ico, icon, segmented } from './ui.js';
 import { ARTS, hasArt, mountPlayer, framesHtml, thumbSvg, PHASES, PHASE_LABEL } from './figure/scene.js';
+import { hasImage, imageThumb, mountImagePlayer, imageFramesHtml } from './figure/images.js';
 
 const reduceMotion = () => window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
@@ -70,13 +71,14 @@ export function exerciseVisual(ex, { compact = false, controls = true, phaseText
     clear(stageHost);
     if (!art) { stageHost.appendChild(placeholder()); return; }
     if (mode === 'frames') {
-      stageHost.innerHTML = framesHtml(ex.art);
+      stageHost.innerHTML = hasImage(ex.slug) ? imageFramesHtml(ex.slug, ex.art) : framesHtml(ex.art);
       renderPhases('ini');
       return;
     }
     const wrap = h('div');
     stageHost.appendChild(wrap);
-    player = mountPlayer(wrap, ex.art, { onPhase: (p) => renderPhases(p) });
+    const opts = { onPhase: (p) => renderPhases(p) };
+    player = hasImage(ex.slug) ? mountImagePlayer(wrap, ex.slug, ex.art, opts) : mountPlayer(wrap, ex.art, opts);
     wrap.addEventListener('click', () => { if (player) { player.toggle(); renderBar(); } });
   }
 
@@ -128,7 +130,7 @@ export function exerciseVisual(ex, { compact = false, controls = true, phaseText
 export function exThumb(ex, cls = '') {
   const art = artFor(ex);
   const box = h('div', { class: `thumb ${cls}` });
-  if (art) { box.innerHTML = thumbSvg(ex.art, 0.62); return box; }
+  if (art) { box.innerHTML = hasImage(ex.slug) ? imageThumb(ex.slug) : thumbSvg(ex.art, 0.62); return box; }
   const first = store.listMedia(ex.id).find((m) => m.kind === 'image');
   if (first) {
     store.getMediaBlob(first.id).then((b) => {

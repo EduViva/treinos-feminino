@@ -17,40 +17,40 @@ Se o ângulo de 3/4 deformar a pose, vale a pose correta em vista lateral ou fro
 
 | Slug | Vermelho (principal) | Secundários | Posição a desenhar | Ângulo | Situação |
 |---|---|---|---|---|---|
-| voador-invertido | deltoide posterior | trapézio médio, romboides | peito no encosto, braços abertos na linha dos ombros | 3/4 posterior | gerada, aguardando aprovação |
-| puxada-fechada-supinada | latíssimo | bíceps, redondo maior, romboides | palmas para o rosto, pegada no alto do peito, cotovelos junto ao tronco | 3/4 frontal | gerada, aguardando aprovação |
-| serrote-na-maquina | latíssimo | romboides, trapézio médio, bíceps | peito apoiado, um braço, cotovelo atrás junto ao tronco, sem girar | 3/4 lateral | gerada, aguardando aprovação |
-| face-pull-corda | deltoide posterior | trapézio, romboides, rotadores externos | mãos ao lado do rosto, cotovelos altos e abertos | 3/4 frontal | gerada, aguardando aprovação |
-| remada-alta-polia | deltoide lateral, trapézio superior | deltoide anterior, bíceps | polia baixa, barra reta no alto do tórax, cotovelos elevados | 3/4 frontal | gerada, aguardando aprovação |
-| rosca-direta-barra-w | bíceps | braquial, braquiorradial | cotovelos junto ao corpo, barra W elevada, palmas para cima | 3/4 frontal | gerada, aguardando aprovação |
-| desenvolvimento-maquina | deltoide anterior e lateral | tríceps | sentada, costas apoiadas, braços elevados sem travar | 3/4 frontal | gerada, aguardando aprovação |
-| esteira | quadríceps, glúteos, posteriores, panturrilhas (claro) | – | caminhada natural; sem velocidade nem inclinação | lateral | gerada, aguardando aprovação |
-| afundo-step-pe-da-frente | glúteo máximo e quadríceps da frente | posteriores | pé da frente no step, joelho flexionado, sem halteres | lateral | gerada, aguardando aprovação |
-| extensao-quadril-polia | glúteo máximo | posteriores | tornozeleira na polia baixa, perna estendida atrás, lombar neutra | lateral | gerada, aguardando aprovação |
-| elevacao-pelvica-barra | glúteo máximo | posteriores, quadríceps | quadril elevado, tronco e coxas alinhados, barra com protetor | lateral | gerada, aguardando aprovação |
-| flexora-deitada | posteriores de coxa | gastrocnêmio | de bruços, joelhos flexionados, rolos elevados | lateral | gerada, aguardando aprovação |
-| abdominal-infra-solo | reto abdominal | oblíquos | joelhos dobrados, pelve levemente fora do chão, colchonete | lateral | gerada, aguardando aprovação |
-| voador-peitoral | peitoral maior | deltoide anterior | braços à frente do tórax | 3/4 frontal | gerada, aguardando aprovação |
-| supino-reto-barra | peitoral maior | tríceps, deltoide anterior | braços estendidos, barra sobre o tórax | lateral | gerada, aguardando aprovação |
-| supino-inclinado-articulado | peitoral, porção clavicular | tríceps, deltoide anterior | braços à frente e para cima | 3/4 lateral | gerada, aguardando aprovação |
-| triceps-corda-polia | tríceps | – | braços estendidos, pontas da corda afastadas junto às coxas | 3/4 lateral | gerada, aguardando aprovação |
-| triceps-frances-unilateral-halter | tríceps | – | em pé (como no app), um halter, braço estendido acima da cabeça | lateral | gerada, aguardando aprovação |
-| elevacao-lateral-halteres | deltoide lateral | deltoide anterior, trapézio superior | braços na altura dos ombros | 3/4 frontal | gerada, aguardando aprovação |
-| elevacao-frontal-barra | deltoide anterior | peitoral clavicular | barra reta na altura dos ombros, pegada pronada | 3/4 lateral | gerada, aguardando aprovação |
-| simulador-de-escada | glúteos, quadríceps | posteriores, panturrilhas | um pé no degrau, outro em movimento | 3/4 lateral | gerada, aguardando aprovação |
-| agachamento-smith | quadríceps, glúteo máximo | adutores, posteriores | barra no alto das costas, pés inteiros no chão | 3/4 lateral | gerada, aguardando aprovação |
-| agachamento-hack | quadríceps | glúteo máximo, adutores | joelhos flexionados, costas no encosto | lateral | gerada, aguardando aprovação |
-| leg-press-45 | quadríceps | glúteo, adutores, posteriores | pernas quase estendidas, sem travar | 3/4 lateral | gerada, aguardando aprovação |
-| cadeira-adutora | adutores | grácil | coxas aproximadas, apoios por dentro | frontal | gerada, aguardando aprovação |
-| flexora-em-pe-unilateral | posteriores de coxa | gastrocnêmio | uma perna flexionada, quadril estável | lateral | gerada, aguardando aprovação |
-| abdominal-curto-solo | reto abdominal | oblíquos | escápulas fora do chão, lombar apoiada, colchonete | lateral | gerada, aguardando aprovação |
-| gluteo-quatro-apoios | glúteo máximo | posteriores | coxa elevada, joelho flexionado, coluna neutra, colchonete | 3/4 lateral | gerada, aguardando aprovação |
-| afundo-smith | glúteo máximo, quadríceps | posteriores | barra no alto das costas, dois joelhos flexionados | lateral | gerada, aguardando aprovação |
-| cadeira-extensora | quadríceps | – | pernas estendidas, rolo na frente dos tornozelos | lateral | gerada, aguardando aprovação |
-| leg-press-horizontal | quadríceps | glúteo, adutores, posteriores | pernas quase estendidas | lateral | gerada, aguardando aprovação |
+| voador-invertido | deltoide posterior | trapézio médio, romboides | peito no encosto, braços abertos na linha dos ombros | 3/4 posterior | aprovada, no app |
+| puxada-fechada-supinada | latíssimo | bíceps, redondo maior, romboides | palmas para o rosto, pegada no alto do peito, cotovelos junto ao tronco | 3/4 frontal | aprovada, no app |
+| serrote-na-maquina | latíssimo | romboides, trapézio médio, bíceps | peito apoiado, um braço, cotovelo atrás junto ao tronco, sem girar | 3/4 lateral | aprovada, no app |
+| face-pull-corda | deltoide posterior | trapézio, romboides, rotadores externos | mãos ao lado do rosto, cotovelos altos e abertos | 3/4 frontal | aprovada, no app |
+| remada-alta-polia | deltoide lateral, trapézio superior | deltoide anterior, bíceps | polia baixa, barra reta no alto do tórax, cotovelos elevados | 3/4 frontal | aprovada, no app |
+| rosca-direta-barra-w | bíceps | braquial, braquiorradial | cotovelos junto ao corpo, barra W elevada, palmas para cima | 3/4 frontal | aprovada, no app |
+| desenvolvimento-maquina | deltoide anterior e lateral | tríceps | sentada, costas apoiadas, braços elevados sem travar | 3/4 frontal | aprovada, no app |
+| esteira | quadríceps, glúteos, posteriores, panturrilhas (claro) | – | caminhada natural; sem velocidade nem inclinação | lateral | aprovada, no app |
+| afundo-step-pe-da-frente | glúteo máximo e quadríceps da frente | posteriores | pé da frente no step, joelho flexionado, sem halteres | lateral | aprovada, no app |
+| extensao-quadril-polia | glúteo máximo | posteriores | tornozeleira na polia baixa, perna estendida atrás, lombar neutra | lateral | aprovada, no app |
+| elevacao-pelvica-barra | glúteo máximo | posteriores, quadríceps | quadril elevado, tronco e coxas alinhados, barra com protetor | lateral | aprovada, no app |
+| flexora-deitada | posteriores de coxa | gastrocnêmio | de bruços, joelhos flexionados, rolos elevados | lateral | aprovada, no app |
+| abdominal-infra-solo | reto abdominal | oblíquos | joelhos dobrados, pelve levemente fora do chão, colchonete | lateral | aprovada, no app |
+| voador-peitoral | peitoral maior | deltoide anterior | braços à frente do tórax | 3/4 frontal | aprovada, no app |
+| supino-reto-barra | peitoral maior | tríceps, deltoide anterior | braços estendidos, barra sobre o tórax | lateral | aprovada, no app |
+| supino-inclinado-articulado | peitoral, porção clavicular | tríceps, deltoide anterior | braços à frente e para cima | 3/4 lateral | aprovada, no app |
+| triceps-corda-polia | tríceps | – | braços estendidos, pontas da corda afastadas junto às coxas | 3/4 lateral | aprovada, no app |
+| triceps-frances-unilateral-halter | tríceps | – | em pé (como no app), um halter, braço estendido acima da cabeça | lateral | aprovada, no app |
+| elevacao-lateral-halteres | deltoide lateral | deltoide anterior, trapézio superior | braços na altura dos ombros | 3/4 frontal | aprovada, no app |
+| elevacao-frontal-barra | deltoide anterior | peitoral clavicular | barra reta na altura dos ombros, pegada pronada | 3/4 lateral | aprovada, no app |
+| simulador-de-escada | glúteos, quadríceps | posteriores, panturrilhas | um pé no degrau, outro em movimento | 3/4 lateral | aprovada, no app |
+| agachamento-smith | quadríceps, glúteo máximo | adutores, posteriores | barra no alto das costas, pés inteiros no chão | 3/4 lateral | aprovada, no app |
+| agachamento-hack | quadríceps | glúteo máximo, adutores | joelhos flexionados, costas no encosto | lateral | aprovada, no app |
+| leg-press-45 | quadríceps | glúteo, adutores, posteriores | pernas quase estendidas, sem travar | 3/4 lateral | aprovada, no app |
+| cadeira-adutora | adutores | grácil | coxas aproximadas, apoios por dentro | frontal | aprovada, no app |
+| flexora-em-pe-unilateral | posteriores de coxa | gastrocnêmio | uma perna flexionada, quadril estável | lateral | aprovada, no app |
+| abdominal-curto-solo | reto abdominal | oblíquos | escápulas fora do chão, lombar apoiada, colchonete | lateral | aprovada, no app |
+| gluteo-quatro-apoios | glúteo máximo | posteriores | coxa elevada, joelho flexionado, coluna neutra, colchonete | 3/4 lateral | aprovada, no app |
+| afundo-smith | glúteo máximo, quadríceps | posteriores | barra no alto das costas, dois joelhos flexionados | lateral | aprovada, no app |
+| cadeira-extensora | quadríceps | – | pernas estendidas, rolo na frente dos tornozelos | lateral | aprovada, no app |
+| leg-press-horizontal | quadríceps | glúteo, adutores, posteriores | pernas quase estendidas | lateral | aprovada, no app |
 | agachamento-sumo-step | glúteo máximo, adutores | quadríceps | pés afastados, pontas para fora, agachamento fundo | 3/4 frontal | CONFIRMAR: um ou dois steps; com ou sem halter |
-| cadeira-abdutora | glúteo médio e mínimo | tensor da fáscia lata | coxas afastadas, apoios por fora | frontal | gerada, aguardando aprovação |
-| prancha-abdominal | abdominais | glúteos, ombros | corpo em linha reta, antebraços no chão, colchonete | lateral | gerada, aguardando aprovação |
+| cadeira-abdutora | glúteo médio e mínimo | tensor da fáscia lata | coxas afastadas, apoios por fora | frontal | aprovada, no app |
+| prancha-abdominal | abdominais | glúteos, ombros | corpo em linha reta, antebraços no chão, colchonete | lateral | aprovada, no app |
 
 Também no lote 1, fora desta lista: `agachamento-profundo-mobilidade` e `triceps-polia-barra-reta` (extra).
 Alongamentos e mobilidades de segunda a sexta (16) seguem as instruções do catálogo.
