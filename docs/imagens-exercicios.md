@@ -73,3 +73,18 @@ Alongamentos e mobilidades de segunda a sexta (16) seguem as instruções do cat
 - gato-camelo
 - ponte-quadril-mobilidade
 - rotacao-externa-ombro-mobilidade
+
+## Demais exercícios que tinham desenho (aprovados, no app)
+
+- afundo-peso-corporal
+- agachamento-goblet
+- agachamento-livre
+- cadeira-flexora
+- desenvolvimento-halteres-sentado
+- elevacao-panturrilha-em-pe
+- puxada-alta-polia
+- remada-sentada-polia
+- rosca-direta-halteres
+- stiff-halteres
+- supino-reto-maquina
+- triceps-polia-barra-reta
