@@ -48,7 +48,7 @@ Se o ângulo de 3/4 deformar a pose, vale a pose correta em vista lateral ou fro
 | afundo-smith | glúteo máximo, quadríceps | posteriores | barra no alto das costas, dois joelhos flexionados | lateral | aprovada, no app |
 | cadeira-extensora | quadríceps | – | pernas estendidas, rolo na frente dos tornozelos | lateral | aprovada, no app |
 | leg-press-horizontal | quadríceps | glúteo, adutores, posteriores | pernas quase estendidas | lateral | aprovada, no app |
-| agachamento-sumo-step | glúteo máximo, adutores | quadríceps | pés afastados, pontas para fora, agachamento fundo | 3/4 frontal | gerada com um step e halter, aguardando aprovação |
+| agachamento-sumo-step | glúteo máximo, adutores | quadríceps | pés afastados, pontas para fora, agachamento fundo | 3/4 frontal | aprovada, no app (um step e halter) |
 | cadeira-abdutora | glúteo médio e mínimo | tensor da fáscia lata | coxas afastadas, apoios por fora | frontal | aprovada, no app |
 | prancha-abdominal | abdominais | glúteos, ombros | corpo em linha reta, antebraços no chão, colchonete | lateral | aprovada, no app |
 
