@@ -2,6 +2,10 @@
 
 Descrições enviadas pela dona do app em 23/12/2026. Valem só para as imagens: não mudam nome, grupo, instruções nem IDs do catálogo.
 
+> **Mudança em 23/12:** as 2 referências foram geradas pela dona do app no ChatGPT, então ela gera as demais lá (texto pronto por exercício) em grades de 12 quadros (4×3),
+> e aqui cada grade vira uma animação WebP 960×720 alinhada pelos pontos que não se movem. O lote feito no Magnific foi descartado. Já convertidas: `triceps-polia-barra-reta` e `puxada-alta-polia`.
+> Onde a tabela diz "posição a desenhar", leia "posição final" da sequência. As situações abaixo ficam "a fazer" até a grade chegar.
+
 **Regras:** uma mulher, uma posição por imagem (a final, salvo indicação), fundo branco puro, rabo de cavalo, top e short pretos, tênis cinza.
 Músculo principal em vermelho; secundários em vermelho bem claro ou sem cor. Colchonete nos exercícios de solo. Proporção 4:3, `icons/exercicios/<slug>.webp`, 960×720
 (a pasta `icons/` já é publicada e fica disponível offline). Só ligar ao app imagens aprovadas por ela.
