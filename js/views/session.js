@@ -38,8 +38,8 @@ export async function startSession(workoutId) {
   }
   unlockAudio();
   const session = new Session(createDraft(w));
-  session.begin();                                    // o 1º exercício já começa (sem "Iniciar exercício")
-  if (settings().autoStartSet) session.startSet();    // igual ao "Iniciar exercício" quando a série automática está ligada
+  session.begin();                                    // o 1º exercício já começa; por repetição, a série também (settle)
+  if (settings().autoStartSet) session.startSet();
   mount(session);
 }
 
@@ -86,6 +86,20 @@ function exFor(sx) {
 }
 const settings = () => store.state.settings;
 
+// Só o que é POR TEMPO (alongamento, prancha, cardio) espera um toque em "Iniciar": a contagem começa ali.
+// Por repetição não há o que cronometrar, então chegar ao exercício ou à série já é começar.
+function settle() {
+  const sx = S.cur;
+  if (S.phase === PHASE.INTRO && sx.status !== 'done' && sx.status !== 'skipped') {
+    S.begin();
+    if (settings().autoStartSet) S.startSet();
+  }
+  if (S.phase === PHASE.READY && !isTimed(sx.repUnit)) S.startSet();
+}
+// Fim do descanso: segue sozinho, menos se ela estiver com uma janela aberta ou ajustando o resultado da série.
+const busy = () => !!ui.pending || !!document.querySelector('#sheet-root .backdrop.open');
+function leaveRest() { applyPending(); S.proceedFromRest({ autoStart: settings().autoStartSet }); render(); }
+
 // ------------------------------------------------------------------ tick (cronômetros)
 function tick() {
   if (!S || !ui) return;
@@ -114,7 +128,11 @@ function tick() {
     if (L.label) L.label.textContent = rem > 0 ? 'DESCANSO' : 'PRONTA PARA A PRÓXIMA';
     const over = rem <= 0;
     if (over !== ui.over) { ui.over = over; renderBottom(); }
-    if (S.restDue()) alertRestEnd();
+    const due = S.restDue();
+    if (due) S.markRestAlerted();
+    const go = over && !r.instant && r.next !== 'finish' && !busy();
+    if (go) leaveRest();
+    if (due) alertSimple(); // depois de trocar de tela, para o aviso aparecer na tela nova
   }
   if (ph === PHASE.REST && L.restElapsed && S.d.cursor.rest && !S.d.cursor.rest.endsAt) L.restElapsed.textContent = '';
 }
@@ -126,17 +144,11 @@ function alertSimple() {
   if (settings().sound) beep(3);
   if (settings().vibration) vibrate([220, 110, 220, 110, 420]);
 }
-function alertRestEnd() {
-  S.markRestAlerted();
-  const el = ui.root.querySelector('.sess');
-  if (el) { el.classList.remove('flash'); void el.offsetWidth; el.classList.add('flash'); }
-  if (settings().sound) beep(3);
-  if (settings().vibration) vibrate([220, 110, 220, 110, 420]);
-}
 
 // ------------------------------------------------------------------ render geral
 function render() {
   if (!S || !ui) return;
+  settle();
   destroyVisuals();
   const { root } = ui;
   ui.live = {}; ui.over = S.phase === PHASE.REST && S.d.cursor.rest && S.d.cursor.rest.endsAt ? S.restRemainingSec() <= 0 : false;
@@ -311,39 +323,28 @@ function confirmSwap(sx, next) {
 }
 const howTo = (ex) => (ex.instructions?.length ? details('Como fazer', h('ol', { class: 'steps' }, ex.instructions.map((s2) => h('li', null, s2)))) : null);
 
-// ------------------------------------------------------------------ INTRO
+// ------------------------------------------------------------------ INTRO (exercício já concluído ou pulado, aberto pela lista)
 function vIntro() {
   const sx = S.cur, ex = exFor(sx);
-  const done = sx.status === 'done' || sx.status === 'skipped';
-  const sugRes = done ? null : pendingSuggestion(sx);
-  const showSug = !!sugRes;
   const body = [
     h('div', null, h('div', { class: 's-title' }, sx.name),
-      h('div', { class: 's-sub' }, `${sx.target.sets} séries × ${repUnitText(ex, sx.target.reps)}${isTimed(sx.repUnit) ? '' : ' repetições'}`,
-        showSug ? h('span', { class: 'badge', style: { marginLeft: '8px' } }, 'sugestão de progressão') : null)),
+      h('div', { class: 's-sub' }, `${sx.target.sets} séries × ${repUnitText(ex, sx.target.reps)}${isTimed(sx.repUnit) ? '' : ' repetições'}`)),
     bisetNode(S.d.cursor.ei),
     visual(sx, { big: true, phaseText: true }),
     setCells(sx),
-    showSug ? suggestionBlock(sx, sugRes) : null,
     infoPills(sx),
     sx.notes ? h('div', { class: 's-last' }, h('b', null, 'Observação: '), sx.notes) : null,
     lastTimeNode(sx.exerciseId, ex),
     howTo(ex),
   ];
-  const bottom = done
-    ? [bigBtn(sx.status === 'skipped' ? 'Fazer este exercício' : 'Série extra', 'primary', () => { S.reopen(); if (settings().autoStartSet) S.startSet(); render(); }, 'plus'),
-      bigBtn('Voltar à lista', 'sec', () => { S.openOverview(); render(); })]
-    : [bigBtn('Iniciar exercício', 'primary', () => { S.startExercise(); if (settings().autoStartSet) S.startSet(); render(); }, 'play'),
-      h('div', { class: 'btnrow' }, bigBtn('Ajustar', 'sec', adjustSheet), bigBtn('Trocar', 'sec', swapSheet), bigBtn('Pular', 'sec', skipEx))];
+  const bottom = [bigBtn(sx.status === 'skipped' ? 'Fazer este exercício' : 'Série extra', 'primary', () => { S.reopen(); if (settings().autoStartSet) S.startSet(); render(); }, 'plus'),
+    bigBtn('Voltar à lista', 'sec', () => { S.openOverview(); render(); })];
   return { body, bottom };
 }
-async function skipEx() {
-  if (!(await confirmDialog({ title: 'Pular este exercício?', message: 'Ele ficará marcado como pulado neste treino.', confirmText: 'Pular' }))) return;
-  S.skipExercise(); render();
-}
 
-// ------------------------------------------------------------------ READY (antes de cada série)
-function vReady() {
+// ------------------------------------------------------------------ READY (antes de cada série por tempo)
+// Corpo comum: antes da série (por tempo) e durante a série (por repetição, que não passa pelo READY).
+function setBody() {
   const sx = S.cur, ex = exFor(sx);
   const n = S.nextSetIndex + 1;
   const prev = sx.sets[sx.sets.length - 1];
@@ -363,11 +364,11 @@ function vReady() {
     prev ? h('div', { class: 's-last' }, h('b', null, `Série ${prev.n}: `), fmtSet(ex, prev)) : lastTimeNode(sx.exerciseId, ex),
     intro ? howTo(ex) : null,
   ];
-  const bottom = [
-    bigBtn('Iniciar série', 'primary', () => { S.startSet(); render(); }, 'play'),
-    h('div', { class: 'btnrow' }, bigBtn('Ajustar', 'sec', adjustSheet), bigBtn('Trocar', 'sec', swapSheet), bigBtn(sx.sets.length ? 'Encerrar' : 'Pular', 'sec', endEx)),
-  ];
-  return { body, bottom };
+  return body;
+}
+const setActions = () => h('div', { class: 'btnrow' }, bigBtn('Ajustar', 'sec', adjustSheet), bigBtn('Trocar', 'sec', swapSheet), bigBtn(S.cur.sets.length ? 'Encerrar' : 'Pular', 'sec', endEx));
+function vReady() {
+  return { body: setBody(), bottom: [bigBtn('Iniciar', 'primary', () => { S.startSet(); render(); }, 'play'), setActions()] };
 }
 async function endEx() {
   const sx = S.cur;
@@ -387,14 +388,14 @@ function vRunning() {
   const timed = isTimed(sx.repUnit);
   const timer = timed ? h('div', { class: 'timer-big num', 'aria-live': 'off' }, '00:00') : null;
   if (timer) ui.live.timer = timer;
-  const body = [
+  const body = !timed ? setBody() : [
     h('div', null, h('div', { class: 's-title' }, sx.name), h('div', { class: 's-sub' }, `Série ${n} de ${sx.target.sets} · em andamento`)),
     bisetNode(S.d.cursor.ei),
-    visual(sx, { big: !timed }),
-    timed ? h('div', { class: 'timer-wrap' }, h('div', { class: 'timer-label', style: { color: 'var(--s-go)' } }, 'TEMPO RESTANTE'), timer) : null,
+    visual(sx),
+    h('div', { class: 'timer-wrap' }, h('div', { class: 'timer-label', style: { color: 'var(--s-go)' } }, 'TEMPO RESTANTE'), timer),
     h('div', { class: 's-set' },
       h('div', { class: 'cell' }, h('b', null, sx.target.load ? fmtNum(sx.target.load, 1) : sx.bodyweight ? 'Corpo' : '—'), h('span', null, sx.target.load ? 'kg' : sx.bodyweight ? 'peso' : 'sem carga')),
-      h('div', { class: 'cell' }, h('b', null, repUnitText(ex, sx.target.reps)), h('span', null, timed ? unitLong(sx.repUnit) : 'repetições')),
+      h('div', { class: 'cell' }, h('b', null, repUnitText(ex, sx.target.reps)), h('span', null, unitLong(sx.repUnit))),
       h('div', { class: 'cell' }, h('b', null, `${n}/${sx.target.sets}`), h('span', null, 'série'))),
   ];
   const rests = !timed && !S.finishesWorkout && !S.flowsToPartner; // no bi-set o descanso só vem no fim da volta
@@ -405,7 +406,7 @@ function vRunning() {
       S.finishSet(timed ? { reps: Math.max(1, Math.round(el / unitFactor(sx.repUnit))) } : undefined);
       ui.expandResult = false; render();
     }, rests ? 'timer' : 'check'),
-    bigBtn('Cancelar início', 'sec', () => { S.d.cursor.phase = PHASE.READY; S.d.cursor.setStartedAt = null; S._save(); render(); }),
+    !timed ? setActions() : bigBtn('Cancelar início', 'sec', () => { S.d.cursor.phase = PHASE.READY; S.d.cursor.setStartedAt = null; S._save(); render(); }),
   ];
   return { body, bottom };
 }
@@ -457,13 +458,12 @@ function vRest() {
 
   const bottomFn = () => {
     const rem = r.endsAt ? S.restRemainingSec() : 0;
-    const autoStart = settings().autoStartSet;
     if (r.next === 'finish') return [bigBtn('Finalizar treino', 'go', () => doFinish(), 'check')];
-    if (r.instant) return [bigBtn(S.d.exercises[r.nextEi].sets.length || autoStart ? 'Iniciar série' : 'Ir para o próximo', 'primary', () => { applyPending(); S.proceedFromRest({ autoStart }); render(); }, 'play')];
+    if (r.instant) return [bigBtn(S.d.exercises[r.nextEi].sets.length && isTimed(S.d.exercises[r.nextEi].repUnit) ? 'Iniciar' : 'Ir para o próximo', 'primary', leaveRest, 'play')];
     const lab = r.next === 'exercise' ? 'Próximo exercício' : 'Próxima série';
     return rem > 0
-      ? [bigBtn('Pular descanso', 'rest', () => { applyPending(); S.proceedFromRest({ autoStart }); render(); }, 'skip')]
-      : [bigBtn(lab, 'go', () => { applyPending(); S.proceedFromRest({ autoStart }); render(); }, 'play')];
+      ? [bigBtn('Pular descanso', 'rest', leaveRest, 'skip')]
+      : [bigBtn(lab, 'go', leaveRest, 'play')];
   };
   return { body, bottom: bottomFn(), bottomFn };
 }

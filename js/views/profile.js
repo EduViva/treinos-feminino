@@ -100,7 +100,7 @@ export function profileView() {
     sw('sound', 'Som ao fim do descanso', 'Pode exigir um toque na tela antes (regra do navegador)'),
     sw('vibration', 'Vibração', 'Quando o aparelho permitir'),
     sw('wakeLock', 'Manter a tela ligada no treino'),
-    sw('autoStartSet', 'Iniciar a série automaticamente', 'Pula o botão “Iniciar série” depois do descanso'),
+    sw('autoStartSet', 'Iniciar o tempo automaticamente', 'Nos exercícios por tempo, a contagem começa sem tocar em “Iniciar”'),
     h('div', { style: { marginTop: '12px' } }, field('Meta de treinos por semana', goalStep), field('Descanso padrão (novos exercícios)', restStep)),
     field('Tema', themeChips))));
 

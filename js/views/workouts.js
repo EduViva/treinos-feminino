@@ -60,6 +60,20 @@ export function workoutsView() {
   if (ws.length) root.appendChild(btn('Novo treino', { ic: 'plus', cls: 'fab', onClick: () => app.navigate('/treino/novo') }));
   return root;
 }
+// Lista dos exercícios de um treino, com o "Iniciar treino" no fim (aberta pela tela inicial).
+export function workoutPreview(id) {
+  const w = store.getWorkout(id);
+  const row = (it, i) => {
+    const ex = store.getExercise(it.exerciseId);
+    return ex ? h('div', { class: 'li' }, exThumb(ex), h('div', { class: 'grow' }, h('div', { class: 't' }, `${i + 1}. ${ex.name}`),
+      h('div', { class: 's' }, `${setsRepsText(ex, it)} · ${loadText(ex, it.load)} · ${it.biset && w.items[i + 1] ? 'bi-set, sem descanso' : restText(it.rest)}`))) : null;
+  };
+  const s = openSheet({
+    title: w.name, className: 'tall',
+    body: [h('p', { class: 'muted', style: { marginBottom: '12px' } }, [w.description, `${w.items.length} exercícios`, `~${estMinutes(w)} min`].filter(Boolean).join(' · ')), h('div', { class: 'list' }, w.items.map(row))],
+    footer: [btn('Editar', { kind: 'secondary', onClick: () => { s.close(); app.navigate(`/treino/${w.id}`); } }), btn('Iniciar treino', { ic: 'play', onClick: () => { s.close(); app.startSession(w.id); } })],
+  });
+}
 async function move(ws, idx, d) {
   const ids = ws.map((w) => w.id);
   [ids[idx], ids[idx + d]] = [ids[idx + d], ids[idx]];
@@ -138,7 +152,8 @@ export function workoutEditorView([id]) {
           h('span', null, `${setsRepsText(ex, it)} · ${loadText(ex, it.load)} · ${it.biset && w.items[i + 1] ? 'sem descanso' : restText(it.rest)}`)),
         h('div', { class: 'mv' },
           h('button', { type: 'button', class: 'icon-btn', disabled: i === 0, 'aria-label': 'Mover para cima', html: icon('up', 18), onClick: () => moveItem(i, -1) }),
-          h('button', { type: 'button', class: 'icon-btn', disabled: i === w.items.length - 1, 'aria-label': 'Mover para baixo', html: icon('down', 18), onClick: () => moveItem(i, 1) }))));
+          h('button', { type: 'button', class: 'icon-btn', disabled: i === w.items.length - 1, 'aria-label': 'Mover para baixo', html: icon('down', 18), onClick: () => moveItem(i, 1) })),
+        h('button', { type: 'button', class: 'icon-btn', 'aria-label': `Remover ${ex.name} do treino`, html: icon('trash', 20), onClick: () => removeItem(it, ex) })));
       const nx = w.items[i + 1] && store.getExercise(w.items[i + 1].exerciseId);
       if (it.biset && nx) {
         list.appendChild(h('div', { class: 'biset-link' }, h('span', { html: icon('link', 16) }), h('span', { class: 'grow' }, 'Bi-set · sem descanso entre eles'),
@@ -150,6 +165,10 @@ export function workoutEditorView([id]) {
   }
   const changed = () => { draw(); ed.check(); };
   function moveItem(i, d) { swapWithNext(w.items, d > 0 ? i : i - 1); changed(); }
+  async function removeItem(it, ex) {
+    if (!(await confirmDialog({ title: 'Remover do treino?', message: `${ex.name} sai deste treino quando você salvar. O exercício continua na biblioteca e o histórico não muda.`, confirmText: 'Remover', danger: true }))) return;
+    removeAt(w.items, w.items.indexOf(it)); changed();
+  }
   // ida e volta (criar exercício, ver animação): o rascunho segue na memória e volta para esta tela
   function stageAndGo(path) {
     app.stagedWorkout = { w: store.clone(w), base: ed.base(), routeId: id };

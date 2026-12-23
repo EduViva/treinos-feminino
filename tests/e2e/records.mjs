@@ -32,7 +32,7 @@ try {
 
   R.step('Recorde durante o treino');
   await p.evaluate(async (w) => (await import('/js/app.js')).app.startSession(w), ids.w); await p.waitForSelector('.sess');
-  await tap('Iniciar série'); await p.waitForTimeout(150); await tap('Descansar');
+  await p.waitForTimeout(150); await tap('Descansar');
   R.ok(await p.locator('.s-body > .rec').count() === 0, 'repetir a marca anterior não é recorde');
   await p.locator('.s-edit').getByRole('button', { name: 'Ajustar' }).click();
   await p.getByRole('button', { name: 'Aumentar' }).nth(1).click().catch(() => {});
@@ -40,7 +40,7 @@ try {
   const t = await text('.s-body > .rec').catch(() => '');
   R.ok(/Recorde! Maior carga/.test(t) && /antes 20 kg/.test(t), `corrigir a carga para mais mostra o recorde: ${t.replace(/\n/g, ' ')}`);
   await shot('2-recorde');
-  await tap('Pular descanso'); await tap('Iniciar série'); await p.waitForTimeout(150); await tap('Terminei'); await tap('Finalizar treino');
+  await tap('Pular descanso'); await p.waitForTimeout(150); await tap('Terminei'); await tap('Finalizar treino');
   R.ok(/Voador/.test(await text('.recs')) && await p.locator('.recs .rec').count() === 1, 'o resumo lista o recorde do dia uma vez');
   await shot('3-resumo');
   await tap('Salvar e fechar'); await p.waitForSelector('.goal');

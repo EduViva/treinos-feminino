@@ -12,6 +12,7 @@ import { hasDraft, resumeSession, discardDraft } from './session.js';
 import { activitySheet } from './activities.js';
 import { sessionDetail } from './calendar.js';
 import { syncPill } from './common.js';
+import { workoutPreview } from './workouts.js';
 import * as sync from '../sync/engine.js';
 
 // Meta semanal: "2 de 3 treinos". Toque → mudar a meta no Perfil.
@@ -48,13 +49,14 @@ export function homeView() {
   if (next) {
     const exs = next.items.map((i) => store.getExercise(i.exerciseId)).filter(Boolean);
     const others = st.workouts.filter((w) => !w.archived && w.items.length && w.id !== next.id);
-    root.appendChild(h('div', { class: 'next-card' },
+    const open = () => workoutPreview(next.id);
+    root.appendChild(h('div', { class: 'next-card', style: { cursor: 'pointer' }, onClick: (e) => { if (!e.target.closest('button')) open(); } },
       h('div', { class: 'eyebrow' }, next.weekday && next.weekday === ((new Date().getDay() + 6) % 7) + 1 ? 'TREINO DE HOJE' : 'PRÓXIMO TREINO'),
       h('h2', null, next.name),
       h('p', null, [next.description, `${next.items.length} exercícios`].filter(Boolean).join(' · ')),
       h('div', { class: 'thumbs' }, exs.slice(0, 5).map((e) => exThumb(e)), exs.length > 5 ? h('div', { class: 'more' }, `+${exs.length - 5}`) : null),
-      h('button', { class: 'btn start', type: 'button', onClick: () => app.startSession(next.id), html: `${icon('play', 22)}<span>Iniciar treino</span>` }),
-      others.length ? h('button', { class: 'alt', type: 'button', onClick: () => menuSheet('Escolher outro treino', others.map((w) => ({ icon: 'play', label: `${w.name}${w.description ? ' — ' + w.description : ''}`, onClick: () => app.startSession(w.id) }))) }, 'Escolher outro treino') : null));
+      h('button', { class: 'btn start', type: 'button', onClick: open, html: `${icon('list', 22)}<span>Ver exercícios</span>` }),
+      others.length ? h('button', { class: 'alt', type: 'button', onClick: () => menuSheet('Escolher outro treino', others.map((w) => ({ icon: 'dumbbell', label: `${w.name}${w.description ? ' — ' + w.description : ''}`, onClick: () => workoutPreview(w.id) }))) }, 'Escolher outro treino') : null));
   } else {
     root.appendChild(h('div', { class: 'card' }, empty({
       icon: 'dumbbell', title: 'Monte seu primeiro treino', text: 'Crie um treino, importe sua lista em texto ou use treinos de exemplo.',

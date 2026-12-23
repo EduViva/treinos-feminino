@@ -37,6 +37,14 @@ try {
   await p.locator('.wk-card').first().getByRole('button', { name: 'Editar', exact: true }).click(); await p.waitForSelector('.ex-row');
   await p.locator('.ex-row .meta').nth(0).click(); await p.waitForSelector('.sheet');
   await top().getByRole('button', { name: /Bi-set com o próximo: Voador/ }).click(); await noSheets();
+  await p.getByRole('button', { name: 'Remover Leg press horizontal do treino' }).click(); await inSheet('Cancelar'); await noSheets();
+  R.ok(await p.locator('.ex-row').count() === 3, 'a lixeira pergunta antes; cancelar não tira nada');
+  await p.getByRole('button', { name: 'Remover Leg press horizontal do treino' }).click(); await inSheet('Remover'); await noSheets();
+  R.ok(await p.locator('.ex-row').count() === 2 && (await plan()).items.length === 3, 'a lixeira tira o exercício da tela; o treino só muda ao salvar');
+  await p.locator('.editbar').first().getByRole('button', { name: 'Descartar', exact: true }).click(); await inSheet('Descartar').catch(() => {}); await p.waitForSelector('.wk-card'); await noSheets();
+  await p.locator('.wk-card').first().getByRole('button', { name: 'Editar', exact: true }).click(); await p.waitForSelector('.ex-row');
+  await p.locator('.ex-row .meta').nth(0).click(); await p.waitForSelector('.sheet');
+  await top().getByRole('button', { name: /Bi-set com o próximo: Voador/ }).click(); await noSheets();
   R.ok(await p.locator('.biset-link').count() === 1, 'a ligação aparece entre os dois exercícios');
   await shot('1-editor');
   await p.locator('.editbar').first().getByRole('button', { name: 'Salvar', exact: true }).click(); await p.waitForSelector('.wk-card');
@@ -61,12 +69,12 @@ try {
   await shot('2-serie');
 
   R.step('C. Bi-set durante o treino');
-  await tap('Iniciar série'); await wait(150); await shot('3-em-andamento'); await tap('Terminei');
+  await wait(150); await shot('3-em-andamento'); await tap('Terminei');
   R.ok((await title()) === 'Sem descanso' && /Voador/.test(await p.locator('.s-body').innerText()), 'depois do 1º exercício: segue direto para o parceiro');
   await shot('4-sem-descanso');
   await tap('Ir para o próximo');
   R.ok((await title()) === 'Voador', 'agora é o Voador');
-  await tap('Iniciar série'); await wait(150); await tap('Descansar');
+  await wait(150); await tap('Descansar');
   R.ok(await p.locator('.ring').count() === 1 && /Supino reto com barra/.test(await p.locator('.s-body').innerText()), 'no fim da volta: descanso e volta ao Supino');
   for (const w of [390, 320]) {
     await p.setViewportSize({ width: w, height: 760 });
@@ -97,7 +105,7 @@ try {
   await tap('Ajustar'); await p.waitForSelector('.sheet');
   R.ok(await top().getByRole('button', { name: 'Tornar novo padrão' }).count() === 0, 'ajustar o substituto não oferece mudar o padrão do original');
   await inSheet('Descartar'); await noSheets();
-  await tap('Iniciar série'); await wait(150); await tap('Terminei'); await tap('Iniciar série');
+  await wait(150); await tap('Terminei'); await tap('Ir para o próximo');
   R.ok((await title()) === 'Voador', 'o bi-set continua com o substituto');
   await wait(150); await tap('Descansar'); await tap('Pular descanso');
   R.ok((await title()) === 'Leg press horizontal', 'terminado o bi-set, segue para o próximo');
@@ -106,8 +114,7 @@ try {
   await tap('Trocar'); await top().locator('.li').first().click(); await p.getByRole('button', { name: 'Tornar novo padrão' }).click(); await noSheets();
   const now = await title();
   R.ok((await ev(async () => { const s = await import('/js/store.js'); const w = s.state.workouts.find((x) => x.name === 'Teste'); return s.getExercise(w.items[2].exerciseId).name; })) === now, `“novo padrão” trocou no treino (${now})`);
-  if (await p.locator('.s-bottom').getByRole('button', { name: 'Iniciar exercício', exact: true }).count()) await tap('Iniciar exercício');
-  await tap('Iniciar série'); await wait(150); await tap('Terminei'); await tap('Finalizar treino');
+  await wait(150); await tap('Terminei'); await tap('Finalizar treino');
   await p.getByRole('button', { name: 'Salvar e fechar' }).click(); await p.waitForSelector('.hero, .next-card');
   await wait(1200);
   const rec = await ev(async () => (await import('/js/store.js')).state.sessions.at(-1));

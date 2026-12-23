@@ -195,7 +195,7 @@ try {
   await p.locator('.s-set button.cell').first().click(); await p.waitForSelector('.sheet .stepper');
   R.ok(await top().getByRole('button', { name: 'Descartar', exact: true }).isVisible() && await top().getByRole('button', { name: 'Usar somente hoje' }).isVisible(), 'a folha “Ajustar” tem “Descartar” além de “Usar somente hoje” e “Tornar novo padrão”');
   await top().getByRole('button', { name: 'Descartar', exact: true }).click(); await noSheets();
-  await p.getByRole('button', { name: 'Iniciar série' }).click(); await wait(300);
+  await wait(300);
   await p.getByRole('button', { name: 'Descansar', exact: true }).click(); await p.waitForSelector('.ring');
   const summary = () => p.locator('.s-edit .row b').first().innerText();
   const before = await summary();
