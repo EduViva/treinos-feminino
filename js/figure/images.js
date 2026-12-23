@@ -10,6 +10,7 @@ const FRAMES = {
   'afundo-step-pe-da-frente': 7,
   'agachamento-hack': 5,
   'agachamento-smith': 6,
+  'agachamento-sumo-step': 7,
   'cadeira-abdutora': 7,
   'cadeira-adutora': 7,
   'cadeira-extensora': 6,
